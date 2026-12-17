@@ -3,8 +3,8 @@
 5. sınıf Din Kültürü ve Ahlak Bilgisi dersi için şehir kurma ve bulmaca oyunu.
 Öğrenci şehrini kurar, bilge Ali Muallim'den dersi dinler, mini oyunlarla pekiştirir.
 
-- **Platform:** Mobil (Android / iOS) ve akıllı tahta
-- **Motor:** Unity (C#)
+- **Platform:** Web tarayıcısı (telefon, tablet, bilgisayar, akıllı tahta)
+- **Teknoloji:** Web (kullanılacak araçlar tasarımda kesinleşecek)
 - **İlk sürüm:** 1. Ünite (Allah İnancı) ve 2. Ünite (Namaz İbadeti)
 - **Durum:** Tasarım aşaması, henüz oyun kodu yok
 

@@ -22,7 +22,7 @@
 
 ## Teknik notlar
 
-- **Unity sürümü:** "Unity 2024 LTS" diye bir sürüm yok; 2022 LTS'ten sonra Unity 6 geldi.
+- **Web'e geçiş:** Parmak izi / yüz tanıma, QR okutma ve ses çalma tarayıcı izinlerine bağlıdır. Uygulama içi satın alma yerine web ödeme altyapısı gerekir.
 - **4 haneli PIN:** Yalnızca 10.000 olasılık var. Tek başına giriş için yetmez; eşleştirilmiş cihaz ve deneme sınırı gerekir.
 - **Soru havuzunun gizliliği:** CSV oyunla birlikte dağıtılırsa çıkarılabilir. Gizli kalacaksa sunucudan gelmeli.
 - **Türkçe harfler:** Cevap karşılaştırması Türkçe kurallarla yapılmalı (İ/i, I/ı).

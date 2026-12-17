@@ -8,8 +8,8 @@ değiştirilmedi; [ACIK_KONULAR.md](ACIK_KONULAR.md) dosyasında listelendi.
 | | |
 |---|---|
 | Tür | Şehir kurma + eğitici mini oyunlar |
-| Motor | Unity 2024.x LTS (C#) |
-| Platform | Mobil (Android / iOS) ve akıllı tahta |
+| Teknoloji | Web. İlk taslaktaki Unity (C#) kararından vazgeçildi. |
+| Platform | Web tarayıcısı: telefon, tablet, bilgisayar, akıllı tahta |
 | İlk sürüm kapsamı | 5. sınıf Din Kültürü ve Ahlak Bilgisi, 1. ve 2. ünite |
 | Bütçe modeli | Yapay zekâ destekli düşük bütçeli üretim (~70.000 TL) |
 
