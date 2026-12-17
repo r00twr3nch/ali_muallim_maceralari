@@ -27,3 +27,12 @@
 - **Soru havuzunun gizliliği:** CSV oyunla birlikte dağıtılırsa çıkarılabilir. Gizli kalacaksa sunucudan gelmeli.
 - **Türkçe harfler:** Cevap karşılaştırması Türkçe kurallarla yapılmalı (İ/i, I/ı).
 - **Çocuk verisi:** Ad, sınıf ve performans kaydı da kişisel veridir. KVKK için hukuki görüş alınmalı.
+
+## İlk sürümde verilen kararlar (onay bekliyor)
+
+- ARI şifresi "B S İ", isim "ALÎM" olarak düzeltildi. Rasathane 200 Hazine, "Maneviyat" ödülü İyilik Enerjisi oldu.
+- Kudret / Tekvin / İlim sorusu doğru cevabı belirsiz olduğu için oyuna konmadı.
+- Çatlaklar gökte değil, teleskobun merceğinde. Mülk 3 gökte kusur olmadığını söylüyor.
+- 4-6-3 şifresi için taşların numara sırası ve diğer isimler (Rahmân, Hâlık, Basîr) oyun için seçildi.
+- **Zanaat Atölyesi'ne ulaşmak yavaş:** 200 Bilgi ister, ünite 100 Bilgi kazandırır. Kalanı saatlik üretimle birikir.
+- **Ali Muallim'in sesi:** Cihazdaki Türkçe okuma sesi kullanılır. Türkçe ses yüklü değilse yalnızca yazı görünür. Kalıcı çözüm seslendirme kaydıdır.
