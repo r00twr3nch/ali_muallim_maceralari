@@ -1,4 +1,3 @@
-import { artCanvas } from '../art/buildings';
 import { CHILD, type IconName } from '../art/svg';
 import { sound } from '../audio/sound';
 import { SUMMARY } from '../content/story';
@@ -6,6 +5,7 @@ import {
   BUILDINGS, BUILDING_IDS, RESOURCES, RESOURCE_NAMES, STEPS, canAfford, currentStep, type Amounts, type BuildingId,
 } from '../core/state';
 import { store } from '../core/store';
+import { picture } from '../world/portrait';
 import { button, h, icon, panel, svg, ui } from './dom';
 
 const IYILIK_FULL = 500;
@@ -13,9 +13,12 @@ const IYILIK_FULL = 500;
 export interface HudActions {
   build(id: BuildingId): void;
   goToTask(): void;
+  duel(): void;
+  turn(dir: 1 | -1): void;
 }
+type ShopActions = Pick<HudActions, 'build'>;
 
-const amounts = (a: Amounts, cls = 'amounts') =>
+export const amounts = (a: Amounts, cls = 'amounts') =>
   h('span', cls, ...RESOURCES.filter((r) => a[r]).map((r) => {
     const el = h('span', 'amount', icon(r), String(a[r]));
     el.title = RESOURCE_NAMES[r];
@@ -68,13 +71,12 @@ function map(): void {
     h('li', open ? 'open' : '', icon(open ? 'harita' : 'kilit'), h('strong', '', name), h('span', '', note)))));
 }
 
-export function buildPanel(actions: HudActions, only?: BuildingId): void {
+export function buildPanel(actions: ShopActions, only?: BuildingId): void {
   const p = panel(only ? BUILDINGS[only].name : 'İnşa Et', only ? '' : 'wide');
   const grid = h('div', only ? 'shop one' : 'shop');
   for (const id of only ? [only] : BUILDING_IDS) {
     const b = BUILDINGS[id];
-    const art = artCanvas(id);
-    art.className = 'shop-art';
+    const art = picture(id, 'shop-art');
     const built = store.state.buildings[id] !== undefined;
     const ok = canAfford(store.state, b.cost);
     let action: HTMLElement;
@@ -115,7 +117,7 @@ export function createHud(actions: HudActions): { el: HTMLElement; refresh(): vo
     tab('yonetici', 'Yönetici', () => soon('Okul Yöneticisi', 'Okul yöneticileri buradan sınıflara görev ve puan verebilecek.')),
     tab('ozet', 'Konu Özeti', summary),
     tab('etkinlik', 'Etkinlik', () => soon('Etkinlik', 'Sınıfça yapılan etkinlikler burada olacak.')),
-    tab('duello', 'Düello', () => soon('Düello', 'Arkadaşlarınla bilgi yarışması burada olacak.')));
+    tab('duello', 'Düello', () => actions.duel()));
   tabs.setAttribute('aria-label', 'Üst menü');
 
   const taskTitle = h('span');
@@ -123,9 +125,16 @@ export function createHud(actions: HudActions): { el: HTMLElement; refresh(): vo
   const task = button('task', () => actions.goToTask(), taskLabel, taskTitle);
   const action = (name: IconName, label: string, act: () => void) =>
     button('action', act, icon(name), h('span', '', label));
+  const spin = (dir: 1 | -1, name: IconName, label: string) => {
+    const b = button('icon-button', () => actions.turn(dir), icon(name));
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    return b;
+  };
   const el = h('div', 'hud',
     h('div', 'hud-top', profile, h('div', 'counters', ...counters.map((c) => c.el)), soundButton),
     tabs,
+    h('div', 'spin', spin(1, 'solaCevir', 'Şehri sola çevir'), spin(-1, 'sagaCevir', 'Şehri sağa çevir')),
     h('div', 'hud-bottom', task, h('div', 'actions',
       action('insa', 'İnşa Et', () => buildPanel(actions)),
       action('defter', 'Görevler', journal),

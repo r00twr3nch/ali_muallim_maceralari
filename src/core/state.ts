@@ -67,6 +67,15 @@ export interface State {
   done: StepId[];
   introSeen: boolean;
   sound: boolean;
+  duel: DuelRecord;
+}
+
+export interface DuelRecord {
+  /** Ödül verilen gün (YYYY-AA-GG) ve o gün kazanılan ödül sayısı. */
+  day: string;
+  rewarded: number;
+  /** Kervan adı → şu anki ve en uzun galibiyet serisi. */
+  kings: Record<string, { now: number; best: number }>;
 }
 
 const HOUR = 3_600_000;
@@ -74,9 +83,10 @@ const MAX_HOURS = 24;
 
 export const freshState = (): State => ({
   v: 1, hazine: 250, bilgi: 0, iyilik: 0, buildings: {}, done: [], introSeen: false, sound: true,
+  duel: { day: '', rewarded: 0, kings: {} },
 });
 
-const add = (s: State, a: Amounts, sign = 1): State => {
+export const add = (s: State, a: Amounts, sign = 1): State => {
   const next = { ...s };
   for (const r of RESOURCES) next[r] += sign * (a[r] ?? 0);
   return next;
@@ -139,5 +149,15 @@ export function parseSave(raw: string | null): State {
     done: STEPS.map((x) => x.id).filter((id) => d.done!.includes(id)),
     introSeen: d.introSeen === true,
     sound: d.sound !== false,
+    duel: parseDuel(d.duel),
   };
+}
+
+function parseDuel(d: Partial<DuelRecord> | undefined): DuelRecord {
+  const kings: DuelRecord['kings'] = {};
+  for (const [name, k] of Object.entries(d?.kings ?? {})) {
+    if (Number.isInteger(k?.now) && Number.isInteger(k?.best) && k.now >= 0) kings[name] = { now: k.now, best: Math.max(k.now, k.best) };
+  }
+  const rewarded = d?.rewarded;
+  return { day: typeof d?.day === 'string' ? d.day : '', rewarded: Number.isInteger(rewarded) && rewarded! >= 0 ? rewarded! : 0, kings };
 }

@@ -1,7 +1,10 @@
 import { STEPS, type StepId } from './state';
 
+/** 'duello' satırları Bilgelik Arenası'nda sorulur. */
+export type Section = StepId | 'duello';
+
 export interface Question {
-  step: StepId;
+  step: Section;
   text: string;
   options: string[];
   answer: number;
@@ -55,7 +58,8 @@ export function parseQuestions(raw: string): { questions: Question[]; errors: st
   const errors: string[] = [];
   const col = (cells: string[], name: string) => cells[head.cells.indexOf(name)] ?? '';
   for (const { line, cells } of rows) {
-    const step = STEPS.find((s) => s.id === col(cells, 'bolum'))?.id;
+    const name = col(cells, 'bolum');
+    const step: Section | undefined = name === 'duello' ? name : STEPS.find((s) => s.id === name)?.id;
     const options = ['a', 'b', 'c'].map((k) => col(cells, k));
     const answer = ['A', 'B', 'C'].indexOf(col(cells, 'dogru').toUpperCase());
     const text = col(cells, 'soru');

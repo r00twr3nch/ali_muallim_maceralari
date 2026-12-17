@@ -2,7 +2,8 @@
 
 ## Eksik bilgi
 
-- **Düello yönergesi:** Başlığı var, içeriği yok.
+- **İnternetten düello:** Okul hesapları, Firebase projesi ve KVKK kararı gerekir. Ayrıntı: [DUELLO.md](DUELLO.md).
+- **Düello teknik notunun sonu:** Ekran görüntüsünde kesilmiş.
 - **Teslimat planı:** 1.-4. haftadan sonrası kesilmiş.
 - **Konu Özeti ve Etkinlik butonları:** İçerikleri tanımlı değil.
 
@@ -35,4 +36,4 @@
 - Çatlaklar gökte değil, teleskobun merceğinde. Mülk 3 gökte kusur olmadığını söylüyor.
 - 4-6-3 şifresi için taşların numara sırası ve diğer isimler (Rahmân, Hâlık, Basîr) oyun için seçildi.
 - **Zanaat Atölyesi'ne ulaşmak yavaş:** 200 Bilgi ister, ünite 100 Bilgi kazandırır. Kalanı saatlik üretimle birikir.
-- **Ali Muallim'in sesi:** Cihazdaki Türkçe okuma sesi kullanılır. Türkçe ses yüklü değilse yalnızca yazı görünür. Kalıcı çözüm seslendirme kaydıdır.
+- **Ali Muallim'in sesi:** Yapay zekâ ile üretildi, gerçek bir kişinin sesi değildir. Telaffuzu, özellikle ayet adlarını ve Esma-i Hüsna'yı, bir öğretmen dinleyip onaylamalı.

@@ -12,6 +12,7 @@ describe('sorular', () => {
     expect(errors).toEqual([]);
     expect(questions.some((q) => q.step === 'ayet-rahman')).toBe(true);
     expect(questions.some((q) => q.step === 'yorunge')).toBe(true);
+    expect(questions.filter((q) => q.step === 'duello').length).toBeGreaterThanOrEqual(10);
   });
   it('virgüllü dosyayı, tırnak içindeki ayracı ve satır sonunu okur', () => {
     const { questions } = parseQuestions('bolum,soru,a,b,c,dogru\r\ntevhit,"Bir, ""iki""\nüç?",x,y,z,b\r\n');

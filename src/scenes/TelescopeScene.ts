@@ -1,6 +1,8 @@
-import * as Phaser from 'phaser';
+import * as THREE from 'three';
 import type { StepId } from '../core/state';
-import { DPR, canvas } from './view';
+import { easeOutBack, type Engine, type Stage } from '../world/engine';
+import { Particles, spark, starDome } from '../world/fx';
+import { skyModel } from '../world/models';
 
 export interface SkyTarget {
   step: StepId;
@@ -9,162 +11,174 @@ export interface SkyTarget {
   /** Takımyıldızı noktaları (koordinat birimi) ve bunları bağlayan çizgiler. */
   stars: [number, number][];
   lines: [number, number][];
+  shape: Parameters<typeof skyModel>[0];
 }
 
 export const SKY_TARGETS: SkyTarget[] = [
   {
-    step: 'ayet-rahman', x: 5, y: 8, // Güneş ve ışınları
+    step: 'ayet-rahman', x: 5, y: 8, shape: 'gunes', // Güneş ve ışınları
     stars: [[0, 0.9], [0.65, 0.65], [0.9, 0], [0.65, -0.65], [0, -0.9], [-0.65, -0.65], [-0.9, 0], [-0.65, 0.65], [0, 1.5], [1.5, 0], [0, -1.5], [-1.5, 0]],
     lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0], [0, 8], [2, 9], [4, 10], [6, 11]],
   },
   {
-    step: 'ayet-mulk', x: 14, y: 9, // Mercek
+    step: 'ayet-mulk', x: 14, y: 9, shape: 'mercek', // Mercek
     stars: [[0, 1.2], [0.85, 0.85], [1.2, 0], [0.85, -0.85], [0, -1.2], [-0.85, -0.85], [-1.2, 0], [-0.85, 0.85]],
     lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0]],
   },
   {
-    step: 'ayet-nahl', x: 16, y: 3, // Arı
+    step: 'ayet-nahl', x: 16, y: 3, shape: 'ari', // Arı
     stars: [[-1.3, 0], [-0.5, 0.5], [0.6, 0.45], [1.2, 0], [0.6, -0.45], [-0.5, -0.5], [-0.3, 1.5], [0.8, 1.4], [0, 0.5], [0, -0.5]],
     lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 6], [6, 8], [8, 7], [7, 2], [8, 9]],
   },
   {
-    step: 'ayet-enam', x: 4, y: 2, // Filiz
+    step: 'ayet-enam', x: 4, y: 2, shape: 'filiz', // Filiz
     stars: [[0, -1.4], [0, -0.4], [0, 0.5], [-1.1, 1], [-0.9, 0.1], [1.1, 1.3], [0.9, 0.3]],
     lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1], [2, 5], [5, 6], [6, 2]],
   },
 ];
 
 const WORLD = { w: 20, h: 12 };
-const HOLD_MS = 600;
+const HOLD = 0.6;
+const R = 60;
+/** Bir koordinat biriminin gökyüzündeki açısı. */
+const STEP = 0.115;
 
-export class TelescopeScene extends Phaser.Scene {
+/** Koordinatın gök küresindeki yeri. */
+function onSky(x: number, y: number, r = R): THREE.Vector3 {
+  const a = (x - WORLD.w / 2) * STEP;
+  const b = (y - WORLD.h / 2) * STEP + 0.35;
+  return new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)).multiplyScalar(r);
+}
+
+export class TelescopeScene implements Stage {
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(44, 1, 0.1, 900);
   /** Teleskobun baktığı koordinat. */
   look = { x: 10, y: 6 };
   onLook: (x: number, y: number) => void = () => {};
   private target: SkyTarget | null = null;
   private onFound: (() => void) | null = null;
   private held = 0;
-  private reveal = 0;
-  private art!: Phaser.GameObjects.Graphics;
-  private sky!: Phaser.GameObjects.Image;
-  private lens!: Phaser.GameObjects.Image;
-  private keys?: Phaser.Types.Input.Keyboard.CursorKeys;
+  private fx = new Particles();
+  private figures: { t: SkyTarget; lines: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>; stars: THREE.Sprite[]; shine: number }[] = [];
+  private dome = starDome();
+  private prize: THREE.Group | null = null;
+  private keys = new Set<string>();
+  private lens = document.createElement('div');
+  private off = new AbortController();
 
-  constructor() {
-    super('telescope');
+  constructor(private engine: Engine) {
+    this.scene.add(this.dome, this.fx.group, new THREE.HemisphereLight('#dff1ff', '#35507a', 2.2));
+    const lamp = new THREE.DirectionalLight('#fff0cc', 2.6);
+    lamp.position.set(-10, 30, 20);
+    this.scene.add(lamp);
+    const pts: THREE.Vector3[] = [];
+    for (let x = 0; x <= WORLD.w; x++) for (let y = 0; y < WORLD.h; y += 0.5) pts.push(onSky(x, y), onSky(x, y + 0.5));
+    for (let y = 0; y <= WORLD.h; y++) for (let x = 0; x < WORLD.w; x += 0.5) pts.push(onSky(x, y), onSky(x + 0.5, y));
+    this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: '#8fd4ec', transparent: true, opacity: 0.13, depthWrite: false })));
+    for (const t of SKY_TARGETS) {
+      const at = t.stars.map(([x, y]) => onSky(t.x + x, t.y + y, R - 1));
+      const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(t.lines.flatMap(([a, b]) => [at[a], at[b]])),
+        new THREE.LineBasicMaterial({ color: '#ffdf96', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const stars = at.map((p) => {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: spark(), color: '#fff0c0', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        s.position.copy(p);
+        return s;
+      });
+      this.figures.push({ t, lines, stars, shine: 0 });
+      this.scene.add(lines, ...stars);
+    }
+    this.lens.className = 'lens';
+    this.lens.innerHTML = '<i></i>';
   }
 
-  create(): void {
-    this.look = { x: 10, y: 6 };
-    this.target = null;
-    this.onFound = null;
-    this.sky = this.add.image(0, 0, 'sky');
-    this.art = this.add.graphics();
-    this.lens = this.add.image(0, 0, 'lens');
-    this.keys = this.input.keyboard?.createCursorKeys();
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.isDown) return;
-      const u = this.unit();
-      this.move((p.prevPosition.x - p.x) / u, (p.y - p.prevPosition.y) / u);
-    });
+  enter(): void {
+    const el = this.engine.canvas;
+    const signal = this.off.signal;
+    document.getElementById('world')!.append(this.lens);
+    let last: { x: number; y: number } | null = null;
+    el.addEventListener('pointerdown', (e) => { last = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); }, { signal });
+    el.addEventListener('pointermove', (e) => {
+      if (!last) return;
+      const unit = (innerHeight / THREE.MathUtils.degToRad(this.camera.fov)) * STEP;
+      this.move((last.x - e.clientX) / unit, (e.clientY - last.y) / unit);
+      last = { x: e.clientX, y: e.clientY };
+    }, { signal });
+    for (const up of ['pointerup', 'pointercancel']) el.addEventListener(up, () => (last = null), { signal });
+    window.addEventListener('keydown', (e) => this.keys.add(e.key), { signal });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.key), { signal });
+    el.style.cursor = 'move';
+  }
+
+  leave(): void {
+    this.off.abort();
+    this.lens.remove();
+  }
+
+  resize(w: number, h: number): void {
+    this.camera.fov = w < h ? 62 : 44;
+    // Mercek, alttaki kumanda kutusu için biraz yukarıda durur.
+    this.camera.setViewOffset(w, h, 0, h * 0.04, w, h);
   }
 
   /** Hedef ortalanıp kısa süre tutulunca çözülür. */
   find(target: SkyTarget): Promise<void> {
     this.target = target;
     this.held = 0;
-    this.reveal = 0;
+    this.prize?.removeFromParent();
+    this.prize = null;
     return new Promise((done) => (this.onFound = done));
   }
 
-  private unit(): number {
-    return Math.min(this.scale.width, this.scale.height) / 7;
-  }
-
   private move(dx: number, dy: number): void {
-    this.look.x = Phaser.Math.Clamp(this.look.x + dx, 0, WORLD.w);
-    this.look.y = Phaser.Math.Clamp(this.look.y + dy, 0, WORLD.h);
+    this.look.x = THREE.MathUtils.clamp(this.look.x + dx, 0, WORLD.w);
+    this.look.y = THREE.MathUtils.clamp(this.look.y + dy, 0, WORLD.h);
   }
 
-  update(time: number, delta: number): void {
-    const k = this.keys;
-    if (k) {
-      const s = delta / 260;
-      this.move((Number(k.right.isDown) - Number(k.left.isDown)) * s, (Number(k.up.isDown) - Number(k.down.isDown)) * s);
+  update(t: number, dt: number): void {
+    const key = (k: string) => Number(this.keys.has(k));
+    if (this.onFound) this.move((key('ArrowRight') - key('ArrowLeft')) * dt * 4, (key('ArrowUp') - key('ArrowDown')) * dt * 4);
+    this.camera.lookAt(onSky(this.look.x + Math.sin(t * 0.7) * 0.03, this.look.y + Math.cos(t * 0.9) * 0.03));
+    this.dome.rotation.y = t * 0.003;
+
+    const goal = this.target;
+    const near = goal !== null && Math.hypot(goal.x - this.look.x, goal.y - this.look.y) < 0.45;
+    for (const f of this.figures) {
+      const on = f.t === goal && (near || !this.onFound);
+      f.shine += (Number(on) - f.shine) * Math.min(1, dt * 4);
+      f.lines.material.opacity = 0.07 + f.shine * 0.9;
+      f.stars.forEach((s, i) => s.scale.setScalar(1.5 + Math.sin(t * 2.5 + i) * 0.25 + f.shine * 1.6));
     }
-    const [w, h] = [this.scale.width, this.scale.height];
-    const [u, cx, cy] = [this.unit(), w / 2, h * 0.46];
-    const at = (x: number, y: number): [number, number] => [cx + (x - this.look.x) * u, cy - (y - this.look.y) * u];
-
-    const [sx, sy] = at(WORLD.w / 2, WORLD.h / 2);
-    this.sky.setPosition(sx, sy).setDisplaySize((WORLD.w + 9) * u, (WORLD.h + 9) * u);
-    const lens = Math.min(w, h * 0.92) * 0.92;
-    this.lens.setPosition(cx, cy).setDisplaySize(lens * 4, lens * 4);
-
-    const g = this.art.clear();
-    g.lineStyle(DPR, 0x9fd8e8, 0.13);
-    for (let x = 0; x <= WORLD.w; x++) g.lineBetween(...at(x, 0), ...at(x, WORLD.h));
-    for (let y = 0; y <= WORLD.h; y++) g.lineBetween(...at(0, y), ...at(WORLD.w, y));
-
-    for (const t of SKY_TARGETS) {
-      const mine = t === this.target;
-      const shine = mine ? this.reveal : 0;
-      const pts = t.stars.map(([x, y]) => at(t.x + x, t.y + y));
-      g.lineStyle(2 * DPR, 0xf3d68b, 0.1 + shine * 0.85);
-      t.lines.forEach(([a, b]) => g.lineBetween(...pts[a], ...pts[b]));
-      pts.forEach(([x, y], i) => {
-        g.fillStyle(0xfff1c4, 0.55 + 0.35 * Math.sin(time / 400 + i));
-        g.fillCircle(x, y, (2.6 + shine * 2.4) * DPR);
-      });
-    }
-
-    const t = this.target;
-    const near = t !== null && Math.hypot(t.x - this.look.x, t.y - this.look.y) < 0.45;
-    const tone = near ? 0x5fe0a0 : 0xffffff;
-    g.lineStyle(2 * DPR, tone, 0.85);
-    const a = u * 0.3;
-    g.lineBetween(cx - a * 1.8, cy, cx - a * 0.6, cy);
-    g.lineBetween(cx + a * 0.6, cy, cx + a * 1.8, cy);
-    g.lineBetween(cx, cy - a * 1.8, cx, cy - a * 0.6);
-    g.lineBetween(cx, cy + a * 0.6, cx, cy + a * 1.8);
-    g.strokeCircle(cx, cy, a * (1.2 + 0.5 * (1 - Math.min(1, this.held / HOLD_MS))));
+    if (this.prize) this.prize.rotation.y = Math.sin(t * 1.2) * 0.6 + (this.prize.userData.turn ?? 0);
+    this.fx.update(dt);
+    this.lens.classList.toggle('near', near);
     this.onLook(this.look.x, this.look.y);
 
-    this.held = near ? this.held + delta : 0;
-    this.reveal += ((near ? 1 : 0) - this.reveal) * Math.min(1, delta / 300);
-    if (this.held >= HOLD_MS && this.onFound) {
+    this.held = near ? this.held + dt : 0;
+    this.lens.style.setProperty('--held', String(Math.min(1, this.held / HOLD)));
+    if (this.held >= HOLD && this.onFound && goal) {
       const done = this.onFound;
       this.onFound = null;
-      this.time.delayedCall(700, done);
+      void this.unveil(goal).then(done);
     }
   }
-}
 
-/** Ortası açık, pirinç çerçeveli teleskop gözü. Doku, merceğin dört katı genişliktedir. */
-export const lensCanvas = (): HTMLCanvasElement =>
-  canvas(2048, 2048, (c) => {
-    c.fillStyle = '#081420';
-    c.fillRect(0, 0, 2048, 2048);
-    const ring = (r: number, width: number, color: string) => {
-      c.beginPath();
-      c.arc(1024, 1024, r, 0, 7);
-      c.lineWidth = width;
-      c.strokeStyle = color;
-      c.stroke();
-    };
-    c.globalCompositeOperation = 'destination-out';
-    c.beginPath();
-    c.arc(1024, 1024, 238, 0, 7);
-    c.fill();
-    c.globalCompositeOperation = 'source-over';
-    ring(246, 20, '#8f6420');
-    ring(245, 12, '#e9b44c');
-    ring(241, 3, '#fbe3a4');
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      c.beginPath();
-      c.arc(1024 + Math.cos(a) * 246, 1024 + Math.sin(a) * 246, 4, 0, 7);
-      c.fillStyle = '#8f6420';
-      c.fill();
-    }
-  });
+  private async unveil(t: SkyTarget): Promise<void> {
+    const at = onSky(t.x, t.y, 11);
+    const prize = skyModel(t.shape);
+    prize.position.copy(at);
+    prize.lookAt(0, 0, 0);
+    prize.userData.turn = prize.rotation.y;
+    prize.scale.setScalar(0.01);
+    this.prize = prize;
+    this.scene.add(prize);
+    this.fx.burst(at, { count: 60, color: '#ffe09a', speed: 2.6, up: 1.2, size: 0.4, gravity: 0, life: 1.6 });
+    const { x, y } = this.look;
+    await this.engine.tween(900, (k) => {
+      prize.scale.setScalar(Math.max(0.01, k * 1.15));
+      this.look = { x: x + (t.x - x) * Math.min(1, k), y: y + (t.y - y) * Math.min(1, k) };
+    }, easeOutBack);
+    await this.engine.tween(1100, () => {});
+  }
+}

@@ -115,6 +115,13 @@ export const OUTRO = [
   'Sırada Arınma Şadırvanı var. Namazın sırlarını orada birlikte öğreneceğiz.',
 ];
 
+export const ARENA_LESSON = [
+  'Burası Bilgelik Arenası evlat. Burada kılıç değil, bilgi konuşur.',
+  'Doğru cevap vermek yetmez, çabuk da olmalısın. Her saniye puanından eksilir.',
+];
+export const DUEL_WON = ['Maşallah! Bilgin de yüreğin gibi parlıyor.'];
+export const DUEL_LOST = ['Üzülme evlat. Yanlışını gören, doğruya bir adım daha yaklaşır.'];
+
 export const SUMMARY: { title: string; points: string[] }[] = [
   {
     title: 'Evrendeki ölçü ve düzen',

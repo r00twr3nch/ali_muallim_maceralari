@@ -1,7 +1,6 @@
-import * as Phaser from 'phaser';
 import { sound } from './audio/sound';
 import {
-  ALL_DONE, BUILT, ESMA_LESSON, INTRO, ORBIT_DONE, ORBIT_LESSON, OUTRO, REMINDERS, SKY_DONE, SKY_LESSON,
+  ALL_DONE, ARENA_LESSON, BUILT, ESMA_LESSON, INTRO, ORBIT_DONE, ORBIT_LESSON, OUTRO, REMINDERS, SKY_DONE, SKY_LESSON,
   TEVHIT_DONE, TEVHIT_LESSON, VERSES,
 } from './content/story';
 import type { Question } from './core/questions';
@@ -10,27 +9,39 @@ import { store } from './core/store';
 import { CityScene, type CityTarget } from './scenes/CityScene';
 import { OrbitScene, PLANETS } from './scenes/OrbitScene';
 import { SKY_TARGETS, TelescopeScene } from './scenes/TelescopeScene';
+import { DuelScene } from './scenes/DuelScene';
+import { duel } from './ui/arena';
 import { say } from './ui/dialog';
-import { button, h, icon, ui } from './ui/dom';
+import { button, h, icon, ui, wait } from './ui/dom';
 import { buildPanel, createHud, toast } from './ui/hud';
 import { anagram, cipher, cracks, esma, quiz, tevhit } from './ui/puzzles';
+import type { Engine, Stage } from './world/engine';
 
 export class GameFlow {
   private city: CityScene;
   private busy = false;
   private hud: ReturnType<typeof createHud>;
 
-  constructor(private game: Phaser.Game, private questions: Question[]) {
-    this.city = game.scene.getScene('city') as CityScene;
-    this.city.onSelect = (t) => this.select(t);
-    this.hud = createHud({ build: (id) => this.build(id), goToTask: () => this.goToTask() });
+  constructor(private engine: Engine, private questions: Question[]) {
+    this.city = new CityScene(engine);
+    this.city.onSelect = (t) => {
+      sound.tap();
+      this.select(t);
+    };
+    this.hud = createHud({
+      build: (id) => this.build(id), goToTask: () => this.goToTask(), duel: () => this.duel(), turn: (d) => this.city.turn(d),
+    });
+    engine.show(this.city);
   }
 
   async start(): Promise<void> {
     sound.unlock();
+    sound.music('sehir');
     ui().append(this.hud.el);
-    if (store.state.introSeen) return;
     await this.run(async () => {
+      await this.city.arrive();
+      if (store.state.introSeen) return;
+      await this.city.meetAli();
       await say(INTRO);
       store.set({ ...store.state, introSeen: true });
       this.city.focusTarget();
@@ -49,7 +60,7 @@ export class GameFlow {
       this.busy = false;
       this.hud.el.inert = false;
       this.hud.el.classList.remove('away');
-      sound.stopMusic();
+      sound.music('sehir');
       this.city.refresh();
     }
   }
@@ -58,15 +69,21 @@ export class GameFlow {
     if (this.busy) return;
     const step = currentStep(store.state);
     if (t === 'ali' || t === 'konak') {
-      void this.run(() => say(step ? [REMINDERS[step]] : ALL_DONE));
+      void this.run(async () => {
+        if (t === 'ali') await this.city.meetAli();
+        await say(step ? [REMINDERS[step]] : ALL_DONE);
+        if (t === 'ali') await this.city.wide();
+      });
     } else if (t === 'kapi') {
       if (step === 'tevhit' || step === 'esma') this.goToTask();
       else void this.run(() => say([step ? 'Bu kapı henüz açılmıyor evlat. Önce gökyüzündeki izleri bulmalısın.' : ALL_DONE[1]]));
+    } else if (t === 'arena') {
+      this.duel();
     } else if (store.state.buildings[t] === undefined) {
-      buildPanel({ build: (id) => this.build(id), goToTask: () => {} }, t);
+      buildPanel({ build: (id) => this.build(id) }, t);
     } else if (!this.collect(t)) {
       if (t === 'rasathane' && step && step !== 'tevhit' && step !== 'esma') this.goToTask();
-      else buildPanel({ build: () => {}, goToTask: () => {} }, t);
+      else buildPanel({ build: () => {} }, t);
     }
   }
 
@@ -76,6 +93,7 @@ export class GameFlow {
     if (after === before) return false;
     store.set(after);
     sound.coin();
+    this.city.sparkle(id);
     const got: Amounts = { hazine: after.hazine - before.hazine, bilgi: after.bilgi - before.bilgi, iyilik: after.iyilik - before.iyilik };
     toast(BUILDINGS[id].name, got);
     this.city.refresh();
@@ -86,8 +104,8 @@ export class GameFlow {
     const next = build(store.state, id, Date.now());
     if (!next) return;
     store.set(next);
-    sound.good();
     void this.run(async () => {
+      sound.raise();
       await this.city.raise(id);
       if (id === 'rasathane') await say(BUILT);
       else toast(`${BUILDINGS[id].name} kuruldu!`);
@@ -96,7 +114,7 @@ export class GameFlow {
 
   private goToTask(): void {
     const step = currentStep(store.state);
-    if (step === 'insa') buildPanel({ build: (id) => this.build(id), goToTask: () => {} }, 'rasathane');
+    if (step === 'insa') buildPanel({ build: (id) => this.build(id) }, 'rasathane');
     else if (step === null) void this.run(() => say(ALL_DONE));
     else void this.run(() => this.play(step));
   }
@@ -131,15 +149,21 @@ export class GameFlow {
     this.city.refresh();
   }
 
-  /** Şehri uyutup tam ekran bir sahne açar; "Şehre dön" düğmesi exit sözünü çözer. */
-  private async stage<T extends Phaser.Scene>(
-    key: string, title: string, play: (scene: T, panel: HTMLElement, exit: Promise<false>) => Promise<void>,
+  /** Ekranı karartıp sahneyi değiştirir. */
+  private async cutTo(stage: Stage): Promise<void> {
+    const veil = h('div', 'veil');
+    document.body.append(veil);
+    await wait(260);
+    this.engine.show(stage);
+    veil.classList.add('open');
+    setTimeout(() => veil.remove(), 600);
+  }
+
+  /** Tam ekran bir sahne açar; "Şehre dön" düğmesi exit sözünü çözer. */
+  private async stage<T extends Stage>(
+    scene: T, title: string, play: (scene: T, panel: HTMLElement, exit: Promise<false>) => Promise<void>,
   ): Promise<void> {
-    const scenes = this.game.scene;
-    scenes.sleep('city');
-    scenes.start(key);
-    const scene = scenes.getScene(key) as T;
-    await new Promise<void>((r) => (scene.sys.isActive() ? r() : scene.events.once('create', () => r())));
+    await this.cutTo(scene);
     let leave!: (v: false) => void;
     const exit = new Promise<false>((r) => (leave = r));
     const controls = h('div', 'stage-controls');
@@ -150,13 +174,24 @@ export class GameFlow {
       await play(scene, controls, exit);
     } finally {
       layer.remove();
-      scenes.stop(key);
-      scenes.wake('city');
+      await this.cutTo(this.city);
     }
   }
 
+  private duel(): void {
+    if (this.busy) return;
+    if (!store.state.done.includes('insa')) {
+      return void toast('Bilgelik Arenası sisin ardında. Önce Rasathane’yi kur.');
+    }
+    void this.run(() => this.stage(new DuelScene(this.engine), 'Bilgelik Arenası', async (scene, controls, exit) => {
+      controls.remove();
+      if (Object.keys(store.state.duel.kings).length === 0) await say(ARENA_LESSON);
+      await duel(scene, this.questions.filter((q) => q.step === 'duello'), exit);
+    }));
+  }
+
   private orbit(): Promise<void> {
-    return this.stage<OrbitScene>('orbit', 'Yörünge Düzenleyici', async (scene, controls, exit) => {
+    return this.stage(new OrbitScene(), 'Yörünge Düzenleyici', async (scene, controls, exit) => {
       controls.hidden = true;
       await say(ORBIT_LESSON);
       controls.hidden = false;
@@ -201,7 +236,7 @@ export class GameFlow {
   }
 
   private telescope(): Promise<void> {
-    return this.stage<TelescopeScene>('telescope', 'Ayet Avı', async (scene, controls, exit) => {
+    return this.stage(new TelescopeScene(this.engine), 'Ayet Avı', async (scene, controls, exit) => {
       controls.hidden = true;
       if (currentStep(store.state) === 'ayet-rahman') await say(SKY_LESSON);
       controls.hidden = false;
