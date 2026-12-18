@@ -1,5 +1,5 @@
 import type { Save } from './save';
-import { RESOURCES, add, type Amounts, type Notice, type State } from './state';
+import { RESOURCES, STEPS, add, unitSteps, type Amounts, type Notice, type State, type StepId } from './state';
 
 // Öğretmen ve yönetici panellerinin kuralları. Hepsi cihazdaki kayıt üzerinde çalışır.
 
@@ -53,6 +53,22 @@ export function cleaning(f: Save, score: number, day: string): { file: Save; rew
   const file = send(logged, f.kervanlar.map((k) => k.name), notice,
     (k) => (k.titles.includes(CLEAN_TITLE) ? k : { ...k, titles: [...k.titles, CLEAN_TITLE] }));
   return { file, rewarded: true };
+}
+
+/** Öğretmen tablosu için: ünite başına biten görev, toplam doğru/yanlış, zorlanılan görevler. */
+export function progress(s: State): { unit1: number; unit2: number; right: number; wrong: number; hard: StepId[] } {
+  const done = (u: 1 | 2) => unitSteps(u).filter((id) => s.done.includes(id)).length;
+  let right = 0;
+  let wrong = 0;
+  const hard: StepId[] = [];
+  for (const { id } of STEPS) {
+    const st = s.stats[id];
+    if (!st) continue;
+    right += st.right;
+    wrong += st.wrong;
+    if (st.wrong >= 2 || st.hints > 0) hard.push(id);
+  }
+  return { unit1: done(1), unit2: done(2), right, wrong, hard };
 }
 
 /** Kervan açılınca duyurulacak haberleri alır ve kutuyu boşaltır. Ödüller zaten verilmiştir. */

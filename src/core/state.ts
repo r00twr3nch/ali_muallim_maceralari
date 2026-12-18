@@ -1,8 +1,9 @@
 export type Resource = 'hazine' | 'bilgi' | 'iyilik';
 export type Amounts = Partial<Record<Resource, number>>;
-export type BuildingId = 'rasathane' | 'beytulhikme' | 'asevi' | 'atolye';
+export type BuildingId = 'rasathane' | 'beytulhikme' | 'asevi' | 'atolye' | 'cami';
 export type StepId =
-  | 'insa' | 'yorunge' | 'ayet-rahman' | 'ayet-mulk' | 'ayet-nahl' | 'ayet-enam' | 'tevhit' | 'esma';
+  | 'insa' | 'yorunge' | 'ayet-rahman' | 'ayet-mulk' | 'ayet-nahl' | 'ayet-enam' | 'tevhit' | 'esma'
+  | 'cami-insa' | 'sartlar' | 'abdest' | 'teyemmum' | 'cemaat' | 'hutbe' | 'saf' | 'tahiyyat';
 
 export const RESOURCES: Resource[] = ['hazine', 'bilgi', 'iyilik'];
 export const RESOURCE_NAMES: Record<Resource, string> = {
@@ -43,19 +44,48 @@ export const BUILDINGS: Record<BuildingId, BuildingInfo> = {
     perHour: { hazine: 20 },
     about: 'Ustalar emek verir, helal kazanç şehri büyütür.',
   },
+  cami: {
+    name: 'Ulu Cami',
+    cost: { hazine: 600 },
+    perHour: { iyilik: 10, bilgi: 5 },
+    about: 'Avlusunda Arınma Şadırvanı var. Namaz ve cemaat burada öğrenilir.',
+  },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 
-export const STEPS: { id: StepId; title: string; reward: Amounts }[] = [
-  { id: 'insa', title: 'Rasathane kur', reward: {} },
-  { id: 'yorunge', title: 'Gezegenleri yörüngesine oturt', reward: { hazine: 150 } },
-  { id: 'ayet-rahman', title: 'Ayet Avı: Güneş ve Ay', reward: { bilgi: 100 } },
-  { id: 'ayet-mulk', title: 'Ayet Avı: Kusursuz gök', reward: { iyilik: 150 } },
-  { id: 'ayet-nahl', title: 'Ayet Avı: Şifreli canlı', reward: { hazine: 100 } },
-  { id: 'ayet-enam', title: 'Ayet Avı: Topraktaki sır', reward: { hazine: 100 } },
-  { id: 'tevhit', title: 'Tevhit Mührü’nü tamamla', reward: { hazine: 200 } },
-  { id: 'esma', title: 'Esma-i Hüsna Kilidi’ni aç', reward: { hazine: 1000 } },
+export type Unit = 1 | 2;
+export const UNIT_NAMES: Record<Unit, string> = { 1: '1. Ünite: Allah İnancı', 2: '2. Ünite: Namaz İbadeti' };
+
+export const STEPS: { id: StepId; unit: Unit; title: string; reward: Amounts }[] = [
+  { id: 'insa', unit: 1, title: 'Rasathane kur', reward: {} },
+  { id: 'yorunge', unit: 1, title: 'Gezegenleri yörüngesine oturt', reward: { hazine: 150 } },
+  { id: 'ayet-rahman', unit: 1, title: 'Ayet Avı: Güneş ve Ay', reward: { bilgi: 100 } },
+  { id: 'ayet-mulk', unit: 1, title: 'Ayet Avı: Kusursuz gök', reward: { iyilik: 150 } },
+  { id: 'ayet-nahl', unit: 1, title: 'Ayet Avı: Şifreli canlı', reward: { hazine: 100 } },
+  { id: 'ayet-enam', unit: 1, title: 'Ayet Avı: Topraktaki sır', reward: { hazine: 100 } },
+  { id: 'tevhit', unit: 1, title: 'Tevhit Mührü’nü tamamla', reward: { hazine: 200 } },
+  { id: 'esma', unit: 1, title: 'Esma-i Hüsna Kilidi’ni aç', reward: { hazine: 1000 } },
+  { id: 'cami-insa', unit: 2, title: 'Ulu Cami’yi kur', reward: {} },
+  { id: 'sartlar', unit: 2, title: 'Namazın şartlarını eşle', reward: { bilgi: 100 } },
+  { id: 'abdest', unit: 2, title: 'Abdest adımlarını sırala', reward: { hazine: 150 } },
+  { id: 'teyemmum', unit: 2, title: 'Teyemmüm ve gusül kâseleri', reward: { iyilik: 100 } },
+  { id: 'cemaat', unit: 2, title: 'Cemaat terazisini aç', reward: { hazine: 150 } },
+  { id: 'hutbe', unit: 2, title: 'Minber bulmacasını çöz', reward: { bilgi: 100 } },
+  { id: 'saf', unit: 2, title: 'Cemaat safını düzenle', reward: { iyilik: 150 } },
+  { id: 'tahiyyat', unit: 2, title: 'Tahiyyat ve Miraç Mührü', reward: { hazine: 1000 } },
 ];
+export const unitSteps = (u: Unit): StepId[] => STEPS.filter((s) => s.unit === u).map((s) => s.id);
+export const unitDone = (s: State, u: Unit): boolean => unitSteps(u).every((id) => s.done.includes(id));
+
+/** Ulu Cami, 1. Ünite bitince açılır. */
+export const canBuild = (s: State, id: BuildingId): boolean => id !== 'cami' || s.done.includes('esma');
+
+/** Bir cevap denemesini görevin istatistiğine yazar. */
+export function recordAnswer(s: State, step: StepId, a: { right: boolean; hint: boolean }): State {
+  const old = s.stats[step] ?? { right: 0, wrong: 0, hints: 0 };
+  const stat = { right: old.right + (a.right ? 1 : 0), wrong: old.wrong + (a.right ? 0 : 1), hints: old.hints + (a.hint ? 1 : 0) };
+  return { ...s, stats: { ...s.stats, [step]: stat } };
+}
 
 /** Bir görevde ilk denemeden doğru sayısı, yanlış sayısı ve alınan ipucu. */
 export interface Stat {
@@ -119,10 +149,11 @@ export function completeStep(s: State, id: StepId): State {
 
 export function build(s: State, id: BuildingId, now: number): State | null {
   const { cost } = BUILDINGS[id];
-  if (s.buildings[id] !== undefined || !canAfford(s, cost)) return null;
+  if (s.buildings[id] !== undefined || !canAfford(s, cost) || !canBuild(s, id)) return null;
   const paid = add(s, cost, -1);
   const built = { ...paid, buildings: { ...paid.buildings, [id]: now } };
-  return id === 'rasathane' ? completeStep(built, 'insa') : built;
+  if (id === 'rasathane') return completeStep(built, 'insa');
+  return id === 'cami' ? completeStep(built, 'cami-insa') : built;
 }
 
 export function pending(s: State, id: BuildingId, now: number): Amounts {

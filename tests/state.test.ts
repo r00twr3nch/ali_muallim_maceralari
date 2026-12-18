@@ -44,10 +44,11 @@ describe('adımlar', () => {
     expect(a.bilgi).toBe(100);
     expect(completeStep(a, 'ayet-rahman')).toBe(a);
   });
-  it('ünite bitince +1000 Hazine yazılır ve adım kalmaz', () => {
+  it('iki ünite bitince her biri +1000 Hazine yazar ve adım kalmaz', () => {
     const s = STEPS.reduce((x, step) => completeStep(x, step.id), freshState());
-    expect(s.hazine).toBe(250 + 100 + 100 + 150 + 200 + 1000);
-    expect(s.iyilik).toBe(150);
+    expect(s.hazine).toBe(250 + 100 + 100 + 150 + 200 + 1000 + 150 + 150 + 1000);
+    expect(s.iyilik).toBe(150 + 100 + 150);
+    expect(s.bilgi).toBe(100 + 100 + 100);
     expect(currentStep(s)).toBeNull();
   });
 });

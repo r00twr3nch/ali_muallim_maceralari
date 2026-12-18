@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hintFor } from '../src/core/hints';
 import { decodeCsv, parseQuestions } from '../src/core/questions';
+import { unitSteps } from '../src/core/state';
 import { sameWord, shiftLetter } from '../src/core/turkish';
 
 const HEAD = 'bolum;soru;a;b;c;dogru;ipucu1;ipucu2;aciklama\n';
@@ -12,7 +13,8 @@ describe('sorular', () => {
     expect(errors).toEqual([]);
     expect(questions.some((q) => q.step === 'ayet-rahman')).toBe(true);
     expect(questions.some((q) => q.step === 'yorunge')).toBe(true);
-    expect(questions.filter((q) => q.step === 'duello').length).toBeGreaterThanOrEqual(10);
+    expect(questions.filter((q) => q.step === 'duello').length).toBeGreaterThanOrEqual(24);
+    for (const id of unitSteps(2).filter((x) => x !== 'cami-insa')) expect(questions.some((q) => q.step === id), id).toBe(true);
   });
   it('virgüllü dosyayı, tırnak içindeki ayracı ve satır sonunu okur', () => {
     const { questions } = parseQuestions('bolum,soru,a,b,c,dogru\r\ntevhit,"Bir, ""iki""\nüç?",x,y,z,b\r\n');
