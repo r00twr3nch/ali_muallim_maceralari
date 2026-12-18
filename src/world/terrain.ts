@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { canvasTexture, seeded, smooth } from './kit';
 
-/** Binaların ada üzerindeki yerleri (x, z). */
-export const PLACES = {
+/** Adanın genişleme oranı: binalar aynı boyda kalır, aralarındaki mesafe büyür. */
+export const SPREAD = 1.35;
+const spread = ([x, z]: readonly [number, number]): [number, number] => [x * SPREAD, z * SPREAD];
+
+/** Binaların yerleri, genişlemeden önceki ölçüyle (x, z). */
+const LAYOUT = {
   konak: [0, 0],
   kapi: [-7.4, -7.4],
   arena: [-9.4, -0.6],
@@ -15,10 +19,12 @@ export const PLACES = {
   liman: [10.8, 6.6],
   mimar: [-9.8, 9.2],
 } as const;
-export type PlaceId = keyof typeof PLACES;
-export const POND = [7.2, 7.4] as const;
+export type PlaceId = keyof typeof LAYOUT;
+/** Binaların ada üzerindeki yerleri (x, z). */
+export const PLACES = Object.fromEntries(Object.entries(LAYOUT).map(([id, p]) => [id, spread(p)])) as unknown as Record<PlaceId, readonly [number, number]>;
+export const POND = spread([7.2, 7.4]);
 
-const PATHS: [number, number][][] = [
+const PATHS: [number, number][][] = ([
   [[0.2, 2], [0.2, 4.6], [1.2, 6.6]],
   [[2, 0.6], [4.6, 1.8], [6.4, 1.2]],
   [[-1.6, 2], [-3.2, 3.8], [-4.4, 4.6]],
@@ -29,7 +35,7 @@ const PATHS: [number, number][][] = [
   [[0.6, -2.9], [1.2, -6.8], [1.8, -9.4]],
   [[4.2, 1.6], [6, 4.2], [9, 5.2]],
   [[-2.6, 1], [-8.4, 2.4], [-9.2, 7]],
-];
+] as [number, number][][]).map((path) => path.map(spread));
 /** Her yolun vardığı yer; PATHS ile aynı sırada. */
 export const PATH_PLACES: PlaceId[] = ['asevi', 'atolye', 'beytulhikme', 'rasathane', 'kapi', 'arena', 'cami', 'kuranevi', 'liman', 'mimar'];
 
@@ -40,8 +46,12 @@ export function alongPath(path: number, t: number): [number, number] {
   return [at(0), at(1)];
 }
 
-const shore = (a: number) => 15.4 + 0.9 * Math.sin(3 * a + 0.6) + 0.55 * Math.sin(5 * a + 2) + 0.3 * Math.sin(9 * a);
-export const desert = (x: number, z: number) => Math.hypot(x + 8.4, z + 8.4) + 0.4 * Math.sin(x * 1.3) + 0.4 * Math.cos(z * 1.1);
+const shore = (a: number) => SPREAD * (15.4 + 0.9 * Math.sin(3 * a + 0.6) + 0.55 * Math.sin(5 * a + 2) + 0.3 * Math.sin(9 * a));
+/** Çölün merkezine uzaklık, genişlemeden önceki ölçüyle; çöl de adayla birlikte büyür. */
+export const desert = (x: number, z: number) => {
+  [x, z] = [x / SPREAD, z / SPREAD];
+  return Math.hypot(x + 8.4, z + 8.4) + 0.4 * Math.sin(x * 1.3) + 0.4 * Math.cos(z * 1.1);
+};
 
 export function height(x: number, z: number): number {
   const edge = shore(Math.atan2(z, x)) - Math.hypot(x, z);
@@ -55,8 +65,8 @@ export function height(x: number, z: number): number {
   return h;
 }
 
-const SIZE = 36;
-const PX = 2048;
+const SIZE = Math.ceil(36 * SPREAD);
+const PX = 2560;
 
 function paintGround(c: CanvasRenderingContext2D): void {
   const rnd = seeded(571);
@@ -87,10 +97,11 @@ function paintGround(c: CanvasRenderingContext2D): void {
     c.fillStyle = g;
     c.fillRect(x - r, z - r, r * 2, r * 2);
   };
-  for (let i = 0; i < 70; i++) spot((rnd() - 0.5) * 30, (rnd() - 0.5) * 30, 1 + rnd() * 2.6, i % 2 ? 'rgba(54,140,66,.35)' : 'rgba(196,226,98,.4)');
+  const span = 30 * SPREAD;
+  for (let i = 0; i < Math.round(70 * SPREAD ** 2); i++) spot((rnd() - 0.5) * span, (rnd() - 0.5) * span, 1 + rnd() * 2.6, i % 2 ? 'rgba(54,140,66,.35)' : 'rgba(196,226,98,.4)');
   c.lineCap = 'round';
-  for (let i = 0; i < 6500; i++) {
-    const [x, z] = [(rnd() - 0.5) * 30, (rnd() - 0.5) * 30];
+  for (let i = 0; i < Math.round(6500 * SPREAD ** 2); i++) {
+    const [x, z] = [(rnd() - 0.5) * span, (rnd() - 0.5) * span];
     c.strokeStyle = i % 3 ? 'rgba(50,126,56,.35)' : 'rgba(206,238,120,.5)';
     c.lineWidth = 0.035;
     c.beginPath();
@@ -123,8 +134,8 @@ function paintGround(c: CanvasRenderingContext2D): void {
   c.drawImage(layer, -SIZE / 2, -SIZE / 2, SIZE, SIZE);
   c.strokeStyle = 'rgba(196,140,72,.4)';
   c.lineWidth = 0.05;
-  for (let i = 0; i < 34; i++) {
-    const [x, z] = [-12 + rnd() * 9, -12 + rnd() * 9];
+  for (let i = 0; i < 50; i++) {
+    const [x, z] = [(-12 + rnd() * 9) * SPREAD, (-12 + rnd() * 9) * SPREAD];
     if (desert(x, z) > 6) continue;
     c.beginPath();
     c.moveTo(x, z);
@@ -196,7 +207,8 @@ export const SKY = '#8fdcea';
 /** Kıyıda köpüren, derinleştikçe koyulaşan çizgi film denizi. */
 export function sea(): { mesh: THREE.Mesh; tick: (t: number) => void } {
   const N = 256;
-  const span = 44;
+  const span = 44 * SPREAD;
+  const r = (v: number) => (v * SPREAD).toFixed(1);
   const data = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
@@ -223,14 +235,14 @@ export function sea(): { mesh: THREE.Mesh; tick: (t: number) => void } {
         float n = noise(vP * 0.55 + uT * 0.12) + 0.5 * noise(vP * 1.3 - uT * 0.18);
         vec3 shallow = vec3(0.30, 0.88, 0.82), mid = vec3(0.07, 0.62, 0.72), deep = vec3(0.03, 0.40, 0.58);
         vec3 col = mix(shallow, mid, smoothstep(0.05, 0.55, d));
-        col = mix(col, deep, smoothstep(0.6, 1.0, d) * smoothstep(17.0, 34.0, r));
+        col = mix(col, deep, smoothstep(0.6, 1.0, d) * smoothstep(${r(17)}, ${r(34)}, r));
         float cells = abs(noise(vP * 0.9 + vec2(uT * 0.22, -uT * 0.14)) - noise(vP * 0.9 - vec2(uT * 0.16, uT * 0.2) + 7.0));
-        col += vec3(0.16, 0.22, 0.2) * smoothstep(0.045, 0.0, cells) * (1.0 - smoothstep(20.0, 40.0, r));
+        col += vec3(0.16, 0.22, 0.2) * smoothstep(0.045, 0.0, cells) * (1.0 - smoothstep(${r(20)}, ${r(40)}, r));
         float wave = fract(d * 3.2 + uT * 0.16 + n * 0.16);
         float foam = smoothstep(0.80, 0.93, wave) * (1.0 - smoothstep(0.93, 1.0, wave)) * (1.0 - smoothstep(0.18, 0.62, d));
         foam = max(foam * 0.8, 1.0 - smoothstep(0.02, 0.07, d + (n - 0.75) * 0.05));
         col = mix(col, vec3(1.0, 1.0, 0.96), clamp(foam, 0.0, 1.0) * inside);
-        col = mix(col, uSky, smoothstep(28.0, 85.0, r));
+        col = mix(col, uSky, smoothstep(${r(28)}, ${r(85)}, r));
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,

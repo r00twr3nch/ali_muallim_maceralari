@@ -6,15 +6,17 @@ import { calm, easeInOut, easeOut, easeOutBack, type Engine, type Stage } from '
 import { Particles, puff } from '../world/fx';
 import { Builder, blob, canvasTexture, glowTexture, seeded } from '../world/kit';
 import { ALI, LIMAN_FENER, TOWNSFOLK, arrowModel, model, nature, person, resourceModel, type ModelId, type Person } from '../world/models';
-import { PATH_PLACES, PLACES, POND, SKY, alongPath, desert, height, ground, sea, type PlaceId } from '../world/terrain';
+import { PATH_PLACES, PLACES, POND, SKY, SPREAD, alongPath, desert, height, ground, sea, type PlaceId } from '../world/terrain';
 
 export type CityTarget = BuildingId | 'ali' | 'konak' | 'kapi' | 'arena';
 
 const done = (id: StepId) => store.state.done.includes(id);
 
 /** Genel görünümde kameranın baktığı yer; arkadaki kapı da kadraja girsin. */
-const HOME = [-3.2, -3.2] as const;
+const HOME = [-3.2 * SPREAD, -3.2 * SPREAD] as const;
 const ALI_AT = [2.3, 2.6] as const;
+/** Kamera, büyüyen adayı sığdırmak için biraz geri çekilir; binalar yine iri görünür. */
+const DISTANCE = 1.15;
 const NAMES: Record<PlaceId, string> = {
   konak: 'Konak', kapi: 'Eski Kapı', arena: 'Bilgelik Arenası',
   rasathane: BUILDINGS.rasathane.name, beytulhikme: BUILDINGS.beytulhikme.name, asevi: BUILDINGS.asevi.name, atolye: BUILDINGS.atolye.name,
@@ -60,7 +62,7 @@ export class CityScene implements Stage {
   private arrow = arrowModel();
   private boat: THREE.Group;
   private water = sea();
-  private distance = 40;
+  private distance = 40 * DISTANCE;
   private smoke = 0;
   private checked = 0;
   private flying = false;
@@ -73,8 +75,9 @@ export class CityScene implements Stage {
     const sun = new THREE.DirectionalLight('#ffe2ad', 3.3);
     sun.position.set(-9, 24, 15);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 2, far: 60 });
+    sun.shadow.mapSize.set(3072, 3072);
+    const reach = 19 * SPREAD;
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 2, far: 70 });
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.04;
     scene.add(sun);
@@ -100,7 +103,7 @@ export class CityScene implements Stage {
       const p = person(who);
       p.group.scale.setScalar(0.58);
       scene.add(p.group);
-      this.walkers.push({ who: p, path: open[i % open.length], t: (i * 0.37) % 0.9, dir: i % 2 ? 1 : -1, speed: 0.075 + (i % 3) * 0.012, rest: 0 });
+      this.walkers.push({ who: p, path: open[i % open.length], t: (i * 0.37) % 0.9, dir: i % 2 ? 1 : -1, speed: (0.075 + (i % 3) * 0.012) / SPREAD, rest: 0 });
     });
     this.boat = boatModel();
     this.boat.userData.ark = false;
@@ -136,7 +139,7 @@ export class CityScene implements Stage {
   resize(w: number, h: number): void {
     const before = this.distance;
     // Dar ekranda ada yine sığsın.
-    this.distance = 40 * Math.max(1, Math.min(1.5, 1.35 / (w / h)));
+    this.distance = 40 * DISTANCE * Math.max(1, Math.min(1.5, 1.35 / (w / h)));
     if (!this.controls) return;
     Object.assign(this.controls, { minDistance: 11, maxDistance: this.distance * 1.25 });
     this.camera.position.sub(this.controls.target).multiplyScalar(this.distance / before).add(this.controls.target);
@@ -253,7 +256,7 @@ export class CityScene implements Stage {
     const pick = (n: number, gap: number, apart: number, dry: boolean, size: [number, number]) => {
       const out: [number, number, number, number][] = [];
       for (let tries = 0; out.length < n && tries < 4000; tries++) {
-        const [x, z] = [(rnd() - 0.5) * 29, (rnd() - 0.5) * 29];
+        const [x, z] = [(rnd() - 0.5) * 29 * SPREAD, (rnd() - 0.5) * 29 * SPREAD];
         if (!free(x, z, gap) || (desert(x, z) < 7.2) !== dry) continue;
         if (used.some(([a, b]) => Math.hypot(a - x, b - z) < apart)) continue;
         used.push([x, z]);
@@ -262,20 +265,24 @@ export class CityScene implements Stage {
       return out;
     };
     // Evler ve çeşme elle yerleşir; küçük mahalleler oluşturur.
-    const homes: [number, number, number, number][] = [
+    const homes = ([
       [9.3, -2.9, 1, 0.1], [11.4, -1.2, 0.9, 0.5], [-2.2, 10.8, 1, -0.2], [-11.6, 3.2, 0.95, 0.5], [-6.4, 10.2, 0.9, 0.2], [4.9, 11, 0.95, 0.15], [-1.2, -8.1, 0.95, 0.3], [5.1, -10.4, 0.9, 0],
-    ];
+    ] as [number, number, number, number][]).map(([x, z, s, r]): [number, number, number, number] => [x * SPREAD, z * SPREAD, s, r]);
     homes.forEach(([x, z]) => used.push([x, z], [x + 0.8, z], [x - 0.8, z]));
     this.scatter('ev', homes);
-    this.scatter('cesme', [[-1.9, 5.5, 0.85, 0]]);
-    used.push([-1.9, 5.5], [3.4, 3.9], [4.3, 4.9]);
+    const cesme: [number, number] = [-1.9 * SPREAD, 5.5 * SPREAD];
+    this.scatter('cesme', [[...cesme, 0.85, 0]]);
+    used.push(cesme, [3.4, 3.9], [4.3, 4.9]);
+    // Büyüyen alan boş kalmasın; gölgesiz küçük bitkiler alanla birlikte çoğalır.
+    const more = (n: number) => Math.round(n * SPREAD);
     this.scatter('agac', pick(26, 3.5, 1.7, false, [0.75, 1.15]));
     this.scatter('servi', pick(18, 3.3, 1.3, false, [0.8, 1.15]));
-    this.scatter('palmiye', pick(11, 3.2, 1.8, true, [0.85, 1.2]));
-    this.scatter('kaya', [...pick(12, 3, 1.1, true, [0.5, 1.2]), ...pick(8, 3, 1.1, false, [0.4, 0.8])]);
-    this.scatter('cali', pick(34, 2.8, 0.8, false, [0.7, 1.2]));
-    this.scatter('ot', pick(170, 2.6, 0.35, false, [0.8, 1.5]), false);
-    this.scatter('cicek', pick(110, 2.6, 0.3, false, [0.9, 1.4]), false);
+    // Küçük bitki ve kayaların gölgesi çizilmez; büyüyen adada üçgen bütçesi korunur.
+    this.scatter('palmiye', pick(more(11), 3.2, 1.8, true, [0.85, 1.2]), false);
+    this.scatter('kaya', [...pick(more(12), 3, 1.1, true, [0.5, 1.2]), ...pick(more(8), 3, 1.1, false, [0.4, 0.8])], false);
+    this.scatter('cali', pick(more(34), 2.8, 0.8, false, [0.7, 1.2]), false);
+    this.scatter('ot', pick(more(170), 2.6, 0.35, false, [0.8, 1.5]), false);
+    this.scatter('cicek', pick(more(110), 2.6, 0.3, false, [0.9, 1.4]), false);
   }
 
   private sky(): void {
@@ -286,7 +293,7 @@ export class CityScene implements Stage {
       const cloud = b.build();
       cloud.traverse((o) => (o.castShadow = o.receiveShadow = false));
       const a = (i / 6) * Math.PI * 2;
-      cloud.position.set(Math.cos(a) * 23, 5 + rnd() * 2, Math.sin(a) * 23);
+      cloud.position.set(Math.cos(a) * 23 * SPREAD, 5 + rnd() * 2, Math.sin(a) * 23 * SPREAD);
       cloud.scale.setScalar(0.8 + rnd() * 0.4);
       this.clouds.push(cloud);
       this.scene.add(cloud);
@@ -296,8 +303,8 @@ export class CityScene implements Stage {
   private shroud(): void {
     const rnd = seeded(99);
     for (let i = 0; i < 64; i++) {
-      const [a, r] = [rnd() * 6.28, Math.sqrt(rnd()) * 7.4];
-      const [x, z] = [-8.4 + Math.cos(a) * r, -7 + Math.sin(a) * r];
+      const [a, r] = [rnd() * 6.28, Math.sqrt(rnd()) * 7.4 * SPREAD];
+      const [x, z] = [-8.4 * SPREAD + Math.cos(a) * r, -7 * SPREAD + Math.sin(a) * r];
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff(), color: i % 3 ? '#f8e6c2' : '#fff4dd', transparent: true, opacity: 0.8, depthWrite: false }));
       s.position.set(x, 2 + rnd() * 2.8, z);
       s.scale.setScalar(4.4 + rnd() * 3.4);
@@ -549,23 +556,23 @@ export class CityScene implements Stage {
     });
     this.clouds.forEach((c, i) => {
       const a = (i / this.clouds.length) * Math.PI * 2 + t * 0.012;
-      c.position.x = Math.cos(a) * 24;
-      c.position.z = Math.sin(a) * 24;
+      c.position.x = Math.cos(a) * 24 * SPREAD;
+      c.position.z = Math.sin(a) * 24 * SPREAD;
       c.rotation.y = -a;
       // Kameranın önüne gelen bulut şehri kapatmasın.
-      c.visible = c.position.x + c.position.z < 4;
+      c.visible = c.position.x + c.position.z < 4 * SPREAD;
     });
     this.gulls.forEach((g, i) => {
       const a = t * 0.16 + i * 0.42;
-      const r = 12 + (i % 3) * 1.4;
-      g.position.set(Math.cos(a) * r - 2, 8 + Math.sin(t * 0.7 + i) * 0.6, Math.sin(a) * r);
+      const r = (12 + (i % 3) * 1.4) * SPREAD;
+      g.position.set(Math.cos(a) * r - 2 * SPREAD, 8 + Math.sin(t * 0.7 + i) * 0.6, Math.sin(a) * r);
       g.rotation.y = -a;
       const flap = Math.sin(t * 6 + i * 2) * 0.55;
       g.children[0].rotation.z = flap;
       g.children[1].rotation.z = -flap;
     });
     const b = t * 0.035 + 0.4;
-    const r = this.boat.userData.ark ? 21 : 20;
+    const r = (this.boat.userData.ark ? 21 : 20) * SPREAD;
     this.boat.position.set(Math.cos(b) * r, 0.05 + Math.sin(t * 1.3) * 0.08, Math.sin(b) * r);
     this.boat.rotation.set(Math.sin(t) * 0.04, -b, Math.sin(t * 1.2) * 0.05);
 
