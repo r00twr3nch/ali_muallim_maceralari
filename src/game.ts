@@ -1,18 +1,15 @@
 import { sound } from './audio/sound';
 import {
-  ARENA_LESSON, BUILT, ESMA_LESSON, INTRO, ORBIT_DONE, ORBIT_LESSON, OUTRO, REMINDERS, SKY_DONE, SKY_LESSON,
-  TEVHIT_DONE, TEVHIT_LESSON, VERSES,
+  ARENA_LESSON, ESMA_LESSON, INTRO, ORBIT_DONE, ORBIT_LESSON, SKY_DONE, SKY_LESSON, TEVHIT_DONE, TEVHIT_LESSON, VERSES,
 } from './content/story';
-import {
-  ABDEST, ABDEST_DONE, ABDEST_HINTS, ABDEST_LESSON, ALL_DONE2, BOZULUR, CAMI_BUILT, CEMAAT_DONE, CEMAAT_HINTS, CEMAAT_LESSON, CEMAAT_SOURCE,
-  HUTBE, HUTBE_DONE, HUTBE_HINTS, HUTBE_LESSON, REMINDERS2, SAF_BINS, SAF_CARDS, SAF_DONE, SAF_HINTS, SAF_LESSON, SARTLAR, SARTLAR_DONE,
-  SARTLAR_HINTS, SARTLAR_LESSON, TAHIYYAT, TAHIYYAT_HINTS, TAHIYYAT_LESSON, TEYEMMUM_BINS, TEYEMMUM_CARDS, TEYEMMUM_DONE, TEYEMMUM_HINTS,
-  TEYEMMUM_LESSON, UNIT2_INTRO, UNIT2_OUTRO,
-} from './content/unit2';
 import type { Question } from './core/questions';
 import { readInbox } from './core/school';
-import { BUILDINGS, STEPS, build, collect, completeStep, currentStep, recordAnswer, type Amounts, type BuildingId, type StepId } from './core/state';
+import {
+  BUILDINGS, STEPS, UNIT_BUILDING, UNIT_FINAL, build, collect, completeStep, currentStep, optionalSteps, recordAnswer,
+  type Amounts, type BuildingId, type StepId, type Unit,
+} from './core/state';
 import { store } from './core/store';
+import { ALL_DONE, BUILT_LINES, FINALS, LESSONS, REMINDER, introFor } from './lessons';
 import { CityScene, type CityTarget } from './scenes/CityScene';
 import { OrbitScene, PLANETS } from './scenes/OrbitScene';
 import { SKY_TARGETS, TelescopeScene } from './scenes/TelescopeScene';
@@ -22,8 +19,14 @@ import { say } from './ui/dialog';
 import { button, h, icon, setRecorder, ui, wait } from './ui/dom';
 import { buildPanel, createHud, toast } from './ui/hud';
 import { anagram, cipher, cracks, esma, quiz, tevhit } from './ui/puzzles';
-import { fill, match, numberLock, order, sort } from './ui/puzzles2';
 import type { Engine, Stage } from './world/engine';
+
+const unitOf = (step: StepId): Unit => STEPS.find((s) => s.id === step)!.unit;
+/** 1. Ünite’de eski kapıda oynanan görevler. */
+const GATE: StepId[] = ['tevhit', 'ihlas', 'esma'];
+/** Hangi ünitenin finali olduğu; final değilse undefined. */
+const finalOf = (step: StepId): Unit | undefined =>
+  (Object.keys(UNIT_FINAL).map(Number) as Unit[]).find((u) => UNIT_FINAL[u] === step);
 
 export class GameFlow {
   private city: CityScene;
@@ -38,6 +41,7 @@ export class GameFlow {
     };
     this.hud = createHud({
       build: (id) => this.build(id), goToTask: () => this.goToTask(), duel: () => this.duel(), turn: (d) => this.city.turn(d),
+      play: (step) => this.playOptional(step),
     });
     engine.show(this.city);
   }
@@ -66,11 +70,12 @@ export class GameFlow {
         toast(n.text, n.reward);
         await say([n.text]);
       }
-      // 1. Ünite'yi bitirmiş ama camiyi henüz kurmamış kervana 2. Ünite'nin yolu gösterilir.
-      const fresh = currentStep(store.state) === 'cami-insa';
-      if (fresh) {
+      // Bir üniteyi bitirmiş ama sonrakinin binasını henüz kurmamış kervana yeni ünitenin yolu gösterilir.
+      const intro = introFor(currentStep(store.state));
+      const fresh = intro !== null;
+      if (intro) {
         await this.city.meetAli();
-        await say(UNIT2_INTRO);
+        await say(intro);
       }
       if (!store.state.introSeen || notices.length || fresh) this.city.focusTarget();
     });
@@ -96,23 +101,24 @@ export class GameFlow {
   private select(t: CityTarget): void {
     if (this.busy) return;
     const step = currentStep(store.state);
+    const remind = () => say(step ? [REMINDER[step]!] : ALL_DONE);
     if (t === 'ali' || t === 'konak') {
       void this.run(async () => {
         if (t === 'ali') await this.city.meetAli();
-        await say(step ? [REMINDERS[step] ?? REMINDERS2[step]!] : ALL_DONE2);
+        await remind();
         if (t === 'ali') await this.city.wide();
       });
     } else if (t === 'kapi') {
-      if (step === 'tevhit' || step === 'esma') this.goToTask();
-      else if (store.state.done.includes('esma')) void this.run(() => say(step ? [REMINDERS2[step]!] : ALL_DONE2));
+      if (step && GATE.includes(step)) this.goToTask();
+      else if (store.state.done.includes('esma')) void this.run(remind);
       else void this.run(() => say(['Bu kapı henüz açılmıyor evlat. Önce gökyüzündeki izleri bulmalısın.']));
     } else if (t === 'arena') {
       this.duel();
     } else if (store.state.buildings[t] === undefined) {
       buildPanel({ build: (id) => this.build(id) }, t);
     } else if (!this.collect(t)) {
-      if (t === 'rasathane' && step && STEPS.find((s) => s.id === step)!.unit === 1 && step !== 'tevhit' && step !== 'esma') this.goToTask();
-      else if (t === 'cami' && step && STEPS.find((s) => s.id === step)!.unit === 2) this.goToTask();
+      // Ünitenin binasına dokununca o ünitenin sıradaki görevi açılır (kapı görevleri kapıda kalır).
+      if (step && UNIT_BUILDING[unitOf(step)] === t && !GATE.includes(step)) this.goToTask();
       else buildPanel({ build: () => {} }, t);
     }
   }
@@ -137,21 +143,33 @@ export class GameFlow {
     void this.run(async () => {
       sound.raise();
       await this.city.raise(id);
-      if (id === 'rasathane') await say(BUILT);
-      else if (id === 'cami') await say(CAMI_BUILT);
+      const lines = BUILT_LINES[id];
+      if (lines) await say(lines);
       else toast(`${BUILDINGS[id].name} kuruldu!`);
     });
   }
 
   private goToTask(): void {
     const step = currentStep(store.state);
-    if (step === 'insa') buildPanel({ build: (id) => this.build(id) }, 'rasathane');
-    else if (step === 'cami-insa') buildPanel({ build: (id) => this.build(id) }, 'cami');
-    else if (step === null) void this.run(() => say(ALL_DONE2));
-    else void this.run(async () => {
-      // Cevaplar, o an oynanan görevin istatistiğine yazılır (öğretmen tablosu için).
+    if (step === null) void this.run(() => say(ALL_DONE));
+    else if (step.endsWith('insa')) buildPanel({ build: (id) => this.build(id) }, UNIT_BUILDING[unitOf(step)]);
+    else this.playRecorded(step);
+  }
+
+  /** Görev Defteri’nden isteğe bağlı görev: yalnız ünitesi bitmiş ve oynanmamışsa açılır. */
+  private playOptional(step: StepId): void {
+    if (this.busy || !optionalSteps(store.state).includes(step)) return;
+    this.playRecorded(step, step);
+  }
+
+  /**
+   * Görevi oynatır. Cevaplar, o an oynanan görevin istatistiğine yazılır (öğretmen tablosu için).
+   * Ayet Avı aynı sahnede birkaç görevi oynattığından, sabit görev verilmezse sıradaki görev kullanılır.
+   */
+  private playRecorded(step: StepId, fixed?: StepId): void {
+    void this.run(async () => {
       setRecorder((right, hint) => {
-        const now = currentStep(store.state);
+        const now = fixed ?? currentStep(store.state);
         if (now) store.set(recordAnswer(store.state, now, { right, hint }));
       });
       try {
@@ -176,56 +194,33 @@ export class GameFlow {
         sound.win();
         await this.city.lightBeam();
         this.finish('esma');
-        await say(OUTRO);
-        await say(UNIT2_INTRO);
-        this.city.focusTarget();
+        await this.closeUnit(1);
       }
-    } else if (STEPS.find((s) => s.id === step)!.unit === 2) await this.unit2(step);
+    } else if (LESSONS[step]) await this.lesson(step);
     else await this.telescope();
   }
 
-  /** 2. Ünite: bulmaca, ardından o göreve ait soru. Çıkılırsa görev yarım kalır. */
-  private async unit2(step: StepId): Promise<void> {
-    const solved = async (): Promise<boolean> => {
-      switch (step) {
-        case 'sartlar':
-          await say(SARTLAR_LESSON);
-          return match('Namazın Şartları', SARTLAR, SARTLAR_HINTS);
-        case 'abdest':
-          await say(ABDEST_LESSON);
-          return order('Abdest Adımları', ABDEST, ABDEST_HINTS, 'Sıra doğru! Parlayan adımlar abdestin farzlarıdır.');
-        case 'teyemmum':
-          await say(TEYEMMUM_LESSON);
-          return (await sort('Su mu, toprak mı?', TEYEMMUM_CARDS, TEYEMMUM_BINS, TEYEMMUM_HINTS))
-            && fill('Teyemmüm ne zaman bozulur?', BOZULUR, ['Teyemmüm, su yokken yapılır.', 'Su bulununca artık abdest alınır.']);
-        case 'cemaat':
-          await say(CEMAAT_LESSON);
-          return numberLock('Cemaat Terazisi', '27', CEMAAT_HINTS,
-            h('p', 'question', 'Cemaatle kılınan namaz kaç derece daha faziletlidir?', h('small', 'source', ` (${CEMAAT_SOURCE})`)));
-        case 'hutbe':
-          await say(HUTBE_LESSON);
-          return anagram(HUTBE.scrambled, HUTBE.answer, { title: 'Minberin Basamakları', question: HUTBE.question, hints: HUTBE_HINTS });
-        case 'saf':
-          await say(SAF_LESSON);
-          return sort('Safta Duruş', SAF_CARDS, SAF_BINS, SAF_HINTS);
-        case 'tahiyyat':
-          await say(TAHIYYAT_LESSON);
-          return fill('Miraç Mührü: Tahiyyat', TAHIYYAT, TAHIYYAT_HINTS);
-        default:
-          return false;
-      }
-    };
-    if (!(await solved()) || !(await this.ask(step))) return;
-    if (step === 'tahiyyat') {
+  /** Ders, bulmaca, ardından o göreve ait soru. Çıkılırsa görev yarım kalır. */
+  private async lesson(step: StepId): Promise<void> {
+    const { lesson, play, done } = LESSONS[step]!;
+    await say(lesson);
+    if (!(await play()) || !(await this.ask(step))) return;
+    const unit = finalOf(step);
+    if (unit) {
       sound.win();
-      await this.city.lightBeam('cami');
-      this.finish(step);
-      await say(UNIT2_OUTRO);
-      return;
+      await this.city.lightBeam(UNIT_BUILDING[unit]);
     }
     this.finish(step);
-    const done = { sartlar: SARTLAR_DONE, abdest: ABDEST_DONE, teyemmum: TEYEMMUM_DONE, cemaat: CEMAAT_DONE, hutbe: HUTBE_DONE, saf: SAF_DONE }[step as string];
     if (done) await say(done);
+    if (unit) await this.closeUnit(unit);
+  }
+
+  /** Ünite sonu konuşması, ardından sonraki ünitenin yolu (ya da yılı kapatan konuşma). */
+  private async closeUnit(unit: Unit): Promise<void> {
+    const { outro, next } = FINALS[unit];
+    await say(outro);
+    if (next) await say(next);
+    this.city.focusTarget();
   }
 
   private ask(step: StepId): Promise<boolean> {
@@ -233,6 +228,7 @@ export class GameFlow {
   }
 
   private finish(step: StepId): void {
+    if (store.state.done.includes(step)) return; // Ödül bir kez verilir.
     const { title, reward } = STEPS.find((s) => s.id === step)!;
     store.set(completeStep(store.state, step));
     toast(title, reward);

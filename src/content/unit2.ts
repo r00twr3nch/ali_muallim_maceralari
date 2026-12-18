@@ -146,11 +146,7 @@ export const TAHIYYAT_HINTS = [
 export const UNIT2_OUTRO = [
   'Miraç Mührü açıldı evlat! Bak, gökyüzüne bir ışık yükseliyor.',
   'Namaz, müminin miracıdır. Her gün beş vakit Rabbimizin huzuruna çıkarız.',
-  'İkinci üniteyi de tamamladın. Adap ve Nezaket’in yolu yakında açılacak.',
-];
-export const ALL_DONE2 = [
-  'İki üniteyi de tamamladın evlat. Şehrin ilimle ve ibadetle güzelleşiyor.',
-  'Binalarını kurmaya devam et. Üçüncü ünite yakında açılacak.',
+  'İkinci üniteyi de tamamladın. Sırada Kur’an-ı Kerim var; onu Kur’an Evi’nde tanıyacağız.',
 ];
 
 export const SUMMARY2: { title: string; points: string[] }[] = [

@@ -378,7 +378,7 @@ export class CityScene implements Stage {
     if (!step) return null;
     const { unit } = STEPS.find((s) => s.id === step)!;
     if (unit !== 1) return UNIT_BUILDING[unit];
-    return step === 'tevhit' || step === 'esma' ? 'kapi' : 'rasathane';
+    return step === 'tevhit' || step === 'ihlas' || step === 'esma' ? 'kapi' : 'rasathane';
   }
 
   focusTarget(): void {

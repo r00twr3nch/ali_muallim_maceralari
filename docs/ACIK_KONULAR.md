@@ -50,3 +50,10 @@
 - **Kervan adları:** Çocukların gerçek adı yazılmasın diye yalnızca 12 hazır addan seçiliyor.
 - **Temizlik:** Günde bir puan; 85 ve üstü her kervana puan × 10 Hazine ve "Temizlik Muhafızı" unvanı.
 - **Paneller cihaz içinde:** Öğretmen başka tahtadaki kervanları göremez. Okul çapında kullanım için internet ve hesaplar gerekir (bkz. düello).
+
+## 3.-5. Ünite akışında değişen metinler (onay bekliyor)
+
+- **2. Ünite sonu:** "Adap ve Nezaket" vaadi kalktı; yerine "Sırada Kur’an-ı Kerim var; onu Kur’an Evi’nde tanıyacağız." (ardından 3. Ünite girişi okunur).
+- **İhlas hatırlatması:** Görev eski kapıda oynandığı için "Eski kapının üstünde bir levha daha var. İhlas suresinin anlamını tamamlayalım."
+- **Görev Defteri:** "İsteğe bağlı" bölümünün notu: "Bu görevler sonradan eklendi. İstersen oyna, ödülünü al." Kilitli ünite ve binalarda "Önceki üniteyi bitirince açılır".
+- **Bulmaca başlıkları:** Sure Kilidi, Cüz Kilidi, Doğru mu yanlış mı?, Hz. Nuh’un Gemisi ("Parlayan kartlar kıssanın öğüdünü taşır: sabır ve sebat."), Fenerin Beş Işığı, Cami Örnekleri vb.

@@ -6,7 +6,7 @@ import type { StepId } from '../core/state';
  */
 
 export const REMINDERS_X: Partial<Record<StepId, string>> = {
-  ihlas: 'Rasathanede bir levha seni bekliyor. İhlas suresinin anlamını tamamlayalım.',
+  ihlas: 'Eski kapının üstünde bir levha daha var. İhlas suresinin anlamını tamamlayalım.',
   'namaz-cesit': 'Ulu Cami’de üç kâse var: farz, vacip ve nafile. Namazları ayıralım.',
 };
 
