@@ -178,23 +178,20 @@ export function cipher(code: string, answer: string): Promise<boolean> {
   return p.closed;
 }
 
-/** Karışık harflerden sözcük kurma. */
-interface AnagramText { title: string; question: string; hints: string[]; lead?: HTMLElement }
-
-export function anagram(scrambled: string, answer: string, text?: AnagramText): Promise<boolean> {
-  const t = text ?? {
-    title: VERSES['ayet-enam']!.title, lead: verse('ayet-enam'), question: 'Harfleri sırala: Allah neyi yarıp filizlendirir?',
-    hints: ['Toprağa ekilir, sulanır ve filizlenir.', 'T harfiyle başlar, M harfiyle biter.'],
-  };
-  const p = panel(t.title);
-  const a = new Attempt(t.hints);
+/**
+ * Karışık harflerden sözcük dizme (anagram ve words kullanır). Harfe dokununca sıradaki boş yere geçer,
+ * dolu yere dokununca geri döner. Yanlışta sallanır ve harfler geri döner; doğruda right çağrılır.
+ */
+export function letterBoard(scrambled: string, answer: string, a: Attempt, right: () => void): { slots: HTMLElement; bank: HTMLElement } {
   const slots = h('div', 'letters slots');
   const bank = h('div', 'letters');
   const picked: HTMLButtonElement[] = [];
+  let done = false;
   const draw = () => {
     slots.replaceChildren(...[...answer].map((_, i) => {
       const from = picked[i];
       const b = button('letter', () => {
+        if (done) return;
         picked.splice(i, 1);
         from.disabled = false;
         draw();
@@ -212,9 +209,9 @@ export function anagram(scrambled: string, answer: string, text?: AnagramText): 
       draw();
       if (picked.length < answer.length) return;
       if (sameWord(picked.map((x) => x.textContent).join(''), answer)) {
-        a.ok(`${answer}! Doğru sözcüğü buldun.`);
+        done = true;
         slots.classList.add('solved');
-        void wait(1300).then(() => p.close(true));
+        right();
       } else {
         a.miss(slots);
         void wait(700).then(() => {
@@ -226,6 +223,23 @@ export function anagram(scrambled: string, answer: string, text?: AnagramText): 
     bank.append(b);
   }
   draw();
+  return { slots, bank };
+}
+
+/** Karışık harflerden sözcük kurma. */
+interface AnagramText { title: string; question: string; hints: string[]; lead?: HTMLElement }
+
+export function anagram(scrambled: string, answer: string, text?: AnagramText): Promise<boolean> {
+  const t = text ?? {
+    title: VERSES['ayet-enam']!.title, lead: verse('ayet-enam'), question: 'Harfleri sırala: Allah neyi yarıp filizlendirir?',
+    hints: ['Toprağa ekilir, sulanır ve filizlenir.', 'T harfiyle başlar, M harfiyle biter.'],
+  };
+  const p = panel(t.title);
+  const a = new Attempt(t.hints);
+  const { slots, bank } = letterBoard(scrambled, answer, a, () => {
+    a.ok(`${answer}! Doğru sözcüğü buldun.`);
+    void wait(1300).then(() => p.close(true));
+  });
   p.body.append(...(t.lead ? [t.lead] : []), h('p', 'question', t.question), slots, bank, a.el);
   return p.closed;
 }

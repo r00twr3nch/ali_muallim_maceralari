@@ -5,13 +5,13 @@ import { shuffled } from './puzzles';
 // 2. Ünite bulmacaları. Her biri true (çözüldü) ya da false (çocuk çıktı) döndürür.
 // Sözcük kartları sürüklenebilir ya da önce karta, sonra hedefe dokunulabilir.
 
-interface Placer {
+export interface Placer {
   chip(text: string, cls?: string): HTMLButtonElement;
-  target(el: HTMLButtonElement): HTMLButtonElement;
+  target<T extends HTMLElement>(el: T): T;
 }
 
 /** Kartı hedefe taşıma: sürükle-bırak ya da dokun-dokun. drop false dönerse kart yerinde kalır. */
-function placer(drop: (chip: HTMLButtonElement, target: HTMLElement) => void): Placer {
+export function placer(drop: (chip: HTMLButtonElement, target: HTMLElement) => void): Placer {
   let selected: HTMLButtonElement | null = null;
   const select = (b: HTMLButtonElement | null) => {
     selected?.setAttribute('aria-pressed', 'false');
@@ -72,7 +72,7 @@ function placer(drop: (chip: HTMLButtonElement, target: HTMLElement) => void): P
   };
 }
 
-const finish = (p: ReturnType<typeof panel>, el: HTMLElement, ms = 1500) => {
+export const finish = (p: ReturnType<typeof panel>, el: HTMLElement, ms = 1500) => {
   el.classList.add('solved');
   void wait(ms).then(() => p.close(true));
 };
@@ -161,7 +161,7 @@ export function order(title: string, steps: { card: string; text: string; farz: 
   return p.closed;
 }
 
-/** Kartları iki kâseye ayırma. */
+/** Kartları 2-4 kâseye ayırma. */
 export function sort<K extends string>(title: string, cards: { text: string; bin: K }[], bins: Record<K, string>, hints: string[]): Promise<boolean> {
   const p = panel(title, 'wide');
   const a = new Attempt(hints);
@@ -178,13 +178,14 @@ export function sort<K extends string>(title: string, cards: { text: string; bin
     a.ok('Hepsi yerli yerinde!');
     finish(p, row);
   });
-  const row = h('div', 'bins', ...keys.map((k) => {
+  const row = h('div', keys.length > 2 ? 'bins many' : 'bins', ...keys.map((k) => {
     const list = h('ul', '');
     lists.set(k, list);
     const t = put.target(button(`bin bin-${keys.indexOf(k)}`, () => {}, h('strong', '', bins[k]), list));
     t.dataset.bin = k;
     return t;
   }));
+  row.style.setProperty('--n', String(keys.length));
   const bank = h('div', 'words cards', ...shuffled(cards).map((c) => {
     const b = put.chip(c.text, 'word card');
     b.dataset.bin = c.bin;

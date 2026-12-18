@@ -400,7 +400,7 @@ button.profile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2
 .step-bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-self: stretch; }
 .step-card { padding: 8px 14px; min-height: 48px; border-radius: 14px; background: var(--gold); color: #4a2f06; border: 0; font: 700 16px var(--display); box-shadow: 0 4px 0 var(--gold-dark); cursor: pointer; }
 .step-card:disabled { visibility: hidden; }
-.bins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-self: stretch; }
+.bins { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 10px; align-self: stretch; }
 .bin { display: grid; align-content: start; gap: 6px; min-height: 150px; padding: 12px; border-radius: 22px 22px 60px 60px; border: 3px solid; font: inherit; color: var(--ink); text-align: left; }
 .bin strong { font: 700 19px var(--display); text-align: center; }
 .bin ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; }
@@ -408,6 +408,9 @@ button.profile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2
 .bin li .svg { width: 18px; height: 18px; flex: none; color: var(--green); }
 .bin-0 { background: #f6e6c8; border-color: #c99a55; }
 .bin-1 { background: #d8f1f4; border-color: #3fb0c0; }
+.bin-2 { background: #e3f2ec; border-color: #7fb8a6; }
+.bin-3 { background: #f7dccf; border-color: #c8714e; }
+.bins.many .bin { min-height: 130px; padding: 10px; border-radius: 22px 22px 44px 44px; }
 .bins.solved .bin { animation: bump .45s; }
 .words.cards .word { font-size: 16px; padding: 6px 14px; }
 .digits { display: flex; gap: 10px; justify-content: center; }
@@ -422,7 +425,43 @@ button.profile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2
 .blank { display: inline-block; min-width: 110px; padding: 0 10px; margin: 0 4px; border: 0; border-bottom: 3px dashed var(--turq); border-radius: 8px; background: #fff; font: 700 17px var(--display); color: var(--turq); line-height: 1.7; vertical-align: baseline; }
 .blank.filled { border-bottom-style: solid; border-color: var(--green); background: #cdeeda; color: #0f4a34; }
 .fill-text.solved { box-shadow: 0 0 0 4px var(--gold); }
-@media (max-width: 420px) { .keypad { grid-template-columns: repeat(5, 1fr); } .bins { grid-template-columns: 1fr; } .bin { min-height: 100px; } }
+@media (max-width: 420px) { .keypad { grid-template-columns: repeat(5, 1fr); } .bins { grid-template-columns: 1fr; } .bins.many { grid-template-columns: 1fr 1fr; gap: 8px; } .bin { min-height: 100px; } .bins.many .bin strong { font-size: 17px; } .bins.many .bin ul { font-size: 14px; } }
+
+/* 3.-5. Ünite bulmacaları */
+@media (max-width: 640px) { .bins.many { grid-template-columns: 1fr 1fr; } }
+.nest-frame { display: flex; flex-direction: column; gap: 10px; align-self: stretch; padding: 10px 12px 14px; border-radius: 22px; border: 3px dashed; cursor: pointer; transition: border-color .3s; }
+.nest-frame:not(:has(.nest-frame)) { min-height: 96px; }
+.nest-frame.lv-0 { background: #f6e6c8; border-color: #c99a55; }
+.nest-frame.lv-1 { background: #d8f1f4; border-color: #3fb0c0; }
+.nest-frame.lv-2 { background: #e3f2ec; border-color: #7fb8a6; }
+.nest-frame.lv-3 { background: #fff; border-color: var(--line); }
+.nest-frame.filled { border-style: solid; }
+.nest-tag { align-self: center; min-width: 140px; min-height: 44px; padding: 4px 16px; border-radius: 12px; border: 2px dashed var(--line); background: rgb(255 255 255 / .75); font: 700 18px var(--display); color: var(--ink-soft); }
+.filled > .nest-tag { border: 2px solid var(--green); background: #fff; color: var(--ink); }
+.nest-frame.solved, .nest-frame.solved .nest-frame { border-color: var(--green); }
+.nest-frame.solved > .nest-tag, .nest-frame.solved .nest-tag { animation: bump .45s; }
+.spot-scene { position: relative; width: min(100%, 560px, max(280px, (100dvh - 300px) * 4 / 3)); }
+.spot-art { display: block; width: 100%; aspect-ratio: 4 / 3; }
+.spot-art svg { border-radius: 18px; }
+.spot-pin { position: absolute; translate: -50% -50%; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 22px; border: 3px solid #fff; background: var(--deep); color: var(--gold); font: 800 20px var(--display); box-shadow: 0 3px 8px rgb(11 51 60 / .35); white-space: nowrap; cursor: pointer; }
+.spot-pin.filled { height: 36px; background: var(--green); color: #fff; font-size: 15px; cursor: default; }
+.spot-scene.solved .spot-pin { animation: bump .45s; }
+.lights { list-style: none; margin: 0; padding: 10px 12px; display: flex; justify-content: center; gap: 10px; border-radius: 18px; background: var(--deep); }
+.light { display: grid; justify-items: center; gap: 4px; width: 60px; }
+.light i { width: 30px; height: 40px; border-radius: 15px 15px 8px 8px; background: #3d6a70; border: 3px solid #5b8b90; transition: background .4s, box-shadow .4s; }
+.light.now i { border-color: var(--gold); }
+.light.on i { background: var(--gold); border-color: #fff3cf; box-shadow: 0 0 14px 4px rgb(240 189 82 / .65); }
+.light small { min-height: 1.3em; font: 700 11px var(--display); color: var(--gold); white-space: nowrap; }
+.word-stage { display: grid; justify-items: center; gap: 12px; align-self: stretch; }
+@media (max-width: 420px) {
+  .spot-pin { min-width: 40px; height: 40px; font-size: 18px; }
+  .spot-pin.filled { height: 30px; padding: 0 8px; font-size: 12px; }
+  .letters.tight { gap: 5px; }
+  .letters.tight .letter { box-sizing: border-box; width: 33px; height: 44px; font-size: 22px; }
+  .lights { gap: 2px; padding: 8px 6px; }
+  .light { width: 56px; }
+  .light small { font-size: 10px; }
+}
 
 /* Öğretmen ve yönetici panelleri */
 .school .panel-body { align-items: stretch; }
