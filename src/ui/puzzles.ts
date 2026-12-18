@@ -179,9 +179,15 @@ export function cipher(code: string, answer: string): Promise<boolean> {
 }
 
 /** Karışık harflerden sözcük kurma. */
-export function anagram(scrambled: string, answer: string): Promise<boolean> {
-  const p = panel(VERSES['ayet-enam']!.title);
-  const a = new Attempt(['Toprağa ekilir, sulanır ve filizlenir.', 'T harfiyle başlar, M harfiyle biter.']);
+interface AnagramText { title: string; question: string; hints: string[]; lead?: HTMLElement }
+
+export function anagram(scrambled: string, answer: string, text?: AnagramText): Promise<boolean> {
+  const t = text ?? {
+    title: VERSES['ayet-enam']!.title, lead: verse('ayet-enam'), question: 'Harfleri sırala: Allah neyi yarıp filizlendirir?',
+    hints: ['Toprağa ekilir, sulanır ve filizlenir.', 'T harfiyle başlar, M harfiyle biter.'],
+  };
+  const p = panel(t.title);
+  const a = new Attempt(t.hints);
   const slots = h('div', 'letters slots');
   const bank = h('div', 'letters');
   const picked: HTMLButtonElement[] = [];
@@ -220,7 +226,7 @@ export function anagram(scrambled: string, answer: string): Promise<boolean> {
     bank.append(b);
   }
   draw();
-  p.body.append(verse('ayet-enam'), h('p', 'question', 'Harfleri sırala: Allah neyi yarıp filizlendirir?'), slots, bank, a.el);
+  p.body.append(...(t.lead ? [t.lead] : []), h('p', 'question', t.question), slots, bank, a.el);
   return p.closed;
 }
 

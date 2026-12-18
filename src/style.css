@@ -380,3 +380,46 @@ button.profile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2
 .topic h4 { font-size: 19px; color: var(--ink); margin-bottom: 4px; }
 .tasks li.teacher { background: #e4f3f1; }
 .owned.locked { color: var(--ink-soft); }
+
+/* 2. Ünite bulmacaları */
+.pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; align-self: stretch; }
+.pair { display: grid; gap: 4px; padding: 10px 14px; min-height: 76px; text-align: left; border-radius: 16px; background: #e3f2ec; border: 3px dashed #7fb8a6; font: inherit; color: var(--ink); }
+.pair .gap { font: 700 18px var(--display); color: #7fb8a6; }
+.pair span { font-size: 16px; }
+.pair.filled { border-style: solid; border-color: var(--green); background: #cdeeda; }
+.pair.filled .gap { color: #0f4a34; }
+.pairs.solved .pair { animation: bump .45s; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-self: stretch; }
+.step-slot { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: 14px; background: #fff; border: 2px solid var(--line); text-align: left; font: 700 17px var(--body, inherit); color: var(--ink); }
+.step-slot:disabled { opacity: 1; }
+.step-slot:not(:disabled) { cursor: pointer; }
+.step-no { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--sand); font: 700 17px var(--display); }
+.step-slot.farz { background: #fff1c7; border-color: var(--gold); box-shadow: 0 0 0 3px rgb(242 190 72 / .45); }
+.step-slot.farz .step-no { background: var(--gold); }
+.steps.solved .step-slot:not(.farz) { color: var(--ink-soft); }
+.step-bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-self: stretch; }
+.step-card { padding: 8px 14px; min-height: 48px; border-radius: 14px; background: var(--gold); color: #4a2f06; border: 0; font: 700 16px var(--display); box-shadow: 0 4px 0 var(--gold-dark); cursor: pointer; }
+.step-card:disabled { visibility: hidden; }
+.bins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-self: stretch; }
+.bin { display: grid; align-content: start; gap: 6px; min-height: 150px; padding: 12px; border-radius: 22px 22px 60px 60px; border: 3px solid; font: inherit; color: var(--ink); text-align: left; }
+.bin strong { font: 700 19px var(--display); text-align: center; }
+.bin ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+.bin li { display: flex; gap: 6px; align-items: center; }
+.bin li .svg { width: 18px; height: 18px; flex: none; color: var(--green); }
+.bin-0 { background: #f6e6c8; border-color: #c99a55; }
+.bin-1 { background: #d8f1f4; border-color: #3fb0c0; }
+.bins.solved .bin { animation: bump .45s; }
+.words.cards .word { font-size: 16px; padding: 6px 14px; }
+.digits { display: flex; gap: 10px; justify-content: center; }
+.digit { display: grid; place-items: center; width: 64px; height: 76px; border-radius: 16px; background: var(--deep); color: var(--gold); font: 800 42px var(--display); border: 3px solid transparent; }
+.digit.now { border-color: var(--gold); }
+.digits.solved .digit { background: var(--green); color: #fff; }
+.keypad { display: grid; grid-template-columns: repeat(5, 58px); gap: 8px; justify-content: center; }
+.key { height: 54px; border-radius: 14px; border: 0; background: #fff; box-shadow: 0 3px 0 var(--line); font: 700 24px var(--display); color: var(--ink); cursor: pointer; }
+.key.wide { grid-column: span 5; font-size: 18px; }
+.source { color: var(--ink-soft); font-weight: 400; }
+.fill-text { align-self: stretch; font-size: 19px; line-height: 2.1; padding: 12px 16px; border-radius: 16px; background: #fbf4e2; }
+.blank { display: inline-block; min-width: 110px; padding: 0 10px; margin: 0 4px; border: 0; border-bottom: 3px dashed var(--turq); border-radius: 8px; background: #fff; font: 700 17px var(--display); color: var(--turq); line-height: 1.7; vertical-align: baseline; }
+.blank.filled { border-bottom-style: solid; border-color: var(--green); background: #cdeeda; color: #0f4a34; }
+.fill-text.solved { box-shadow: 0 0 0 4px var(--gold); }
+@media (max-width: 420px) { .keypad { grid-template-columns: repeat(5, 1fr); } .bins { grid-template-columns: 1fr; } .bin { min-height: 100px; } }
