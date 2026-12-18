@@ -24,7 +24,8 @@ export type PlaceId = keyof typeof LAYOUT;
 export const PLACES = Object.fromEntries(Object.entries(LAYOUT).map(([id, p]) => [id, spread(p)])) as unknown as Record<PlaceId, readonly [number, number]>;
 export const POND = spread([7.2, 7.4]);
 
-const PATHS: [number, number][][] = ([
+/** Yollar genişlemeden önceki ölçüyle: meydandan çıkış, kıvrım noktası, avlu kenarındaki bitiş. */
+const ROADS: [number, number][][] = [
   [[0.2, 2], [0.2, 4.6], [1.2, 6.6]],
   [[2, 0.6], [4.6, 1.8], [6.4, 1.2]],
   [[-1.6, 2], [-3.2, 3.8], [-4.4, 4.6]],
@@ -35,9 +36,22 @@ const PATHS: [number, number][][] = ([
   [[0.6, -2.9], [1.2, -6.8], [1.8, -9.4]],
   [[4.2, 1.6], [6, 4.2], [9, 5.2]],
   [[-2.6, 1], [-8.4, 2.4], [-9.2, 7]],
-] as [number, number][][]).map((path) => path.map(spread));
-/** Her yolun vardığı yer; PATHS ile aynı sırada. */
+];
+/** Her yolun vardığı yer; ROADS ile aynı sırada. */
 export const PATH_PLACES: PlaceId[] = ['asevi', 'atolye', 'beytulhikme', 'rasathane', 'kapi', 'arena', 'cami', 'kuranevi', 'liman', 'mimar'];
+/**
+ * Meydan ve avlular genişlemez; yolun ucu da onlara bağlı kalır.
+ * Çıkış noktası meydanda (ya da ayrıldığı yolun üstünde) yerinde durur, kıvrım adayla açılır,
+ * bitiş binaya eskisi kadar yakın kalır: yol avlunun kenarına değer.
+ */
+const PATHS: [number, number][][] = ROADS.map(([a, b, d], i) => {
+  const [px, pz] = LAYOUT[PATH_PLACES[i]];
+  const gap = Math.hypot(d[0] - px, d[1] - pz);
+  const [cx, cz] = spread(b);
+  const [qx, qz] = PLACES[PATH_PLACES[i]];
+  const len = Math.hypot(qx - cx, qz - cz);
+  return [a, [cx, cz], [qx - ((qx - cx) / len) * gap, qz - ((qz - cz) / len) * gap]];
+});
 
 /** Yolun üzerindeki nokta; t 0 (konak) ile 1 (bina) arasındadır. */
 export function alongPath(path: number, t: number): [number, number] {
