@@ -11,6 +11,9 @@ export const PLACES = {
   asevi: [1.2, 8.6],
   atolye: [8.4, 1.2],
   cami: [-4.6, -11.4],
+  kuranevi: [1.8, -11.8],
+  liman: [10.8, 6.6],
+  mimar: [-9.8, 9.2],
 } as const;
 export type PlaceId = keyof typeof PLACES;
 export const POND = [7.2, 7.4] as const;
@@ -23,7 +26,12 @@ const PATHS: [number, number][][] = [
   [[-1.8, -1.8], [-4, -4], [-6, -5.8]],
   [[-2.2, 0], [-4.6, 0.4], [-7, -0.4]],
   [[-0.8, -2.4], [-2.6, -7.4], [-4, -9.2]],
+  [[0.6, -2.9], [1.2, -6.8], [1.8, -9.4]],
+  [[4.2, 1.6], [6, 4.2], [9, 5.2]],
+  [[-2.6, 1], [-8.4, 2.4], [-9.2, 7]],
 ];
+/** Her yolun vardığı yer; PATHS ile aynı sırada. */
+export const PATH_PLACES: PlaceId[] = ['asevi', 'atolye', 'beytulhikme', 'rasathane', 'kapi', 'arena', 'cami', 'kuranevi', 'liman', 'mimar'];
 
 /** Yolun üzerindeki nokta; t 0 (konak) ile 1 (bina) arasındadır. */
 export function alongPath(path: number, t: number): [number, number] {

@@ -1,17 +1,16 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
-import { BUILDINGS, BUILDING_IDS, RESOURCES, STEPS, currentStep, pending, type BuildingId, type Resource } from '../core/state';
+import { BUILDINGS, BUILDING_IDS, RESOURCES, STEPS, UNIT_BUILDING, canBuild, currentStep, pending, type BuildingId, type Resource, type StepId } from '../core/state';
 import { store } from '../core/store';
 import { calm, easeInOut, easeOut, easeOutBack, type Engine, type Stage } from '../world/engine';
 import { Particles, puff } from '../world/fx';
 import { Builder, blob, canvasTexture, glowTexture, seeded } from '../world/kit';
-import { ALI, TOWNSFOLK, arrowModel, model, nature, person, resourceModel, type Person } from '../world/models';
-import { PLACES, POND, SKY, alongPath, desert, height, ground, sea, type PlaceId } from '../world/terrain';
+import { ALI, TOWNSFOLK, arrowModel, model, nature, person, resourceModel, type ModelId, type Person } from '../world/models';
+import { PATH_PLACES, PLACES, POND, SKY, alongPath, desert, height, ground, sea, type PlaceId } from '../world/terrain';
 
 export type CityTarget = BuildingId | 'ali' | 'konak' | 'kapi' | 'arena';
 
-/** 2. Ünite'nin yeri, Esma-i Hüsna Kilidi açılınca görünür. */
-const opened = () => store.state.done.includes('esma');
+const done = (id: StepId) => store.state.done.includes(id);
 
 /** Genel görünümde kameranın baktığı yer; arkadaki kapı da kadraja girsin. */
 const HOME = [-3.2, -3.2] as const;
@@ -19,11 +18,26 @@ const ALI_AT = [2.3, 2.6] as const;
 const NAMES: Record<PlaceId, string> = {
   konak: 'Konak', kapi: 'Eski Kapı', arena: 'Bilgelik Arenası',
   rasathane: BUILDINGS.rasathane.name, beytulhikme: BUILDINGS.beytulhikme.name, asevi: BUILDINGS.asevi.name, atolye: BUILDINGS.atolye.name,
-  cami: BUILDINGS.cami.name,
+  cami: BUILDINGS.cami.name, kuranevi: BUILDINGS.kuranevi.name, liman: BUILDINGS.liman.name, mimar: BUILDINGS.mimar.name,
 };
-const TOPS: Record<PlaceId, number> = { konak: 5.9, kapi: 7, arena: 4.3, rasathane: 6, beytulhikme: 5.5, asevi: 4, atolye: 4.4, cami: 6.6 };
+const TOPS: Record<PlaceId, number> = {
+  konak: 5.9, kapi: 7, arena: 4.3, rasathane: 6, beytulhikme: 5.5, asevi: 4, atolye: 4.4, cami: 6.6, kuranevi: 4.6, liman: 5.2, mimar: 4,
+};
+/** Liman iskelesi ve feneri denize baksın. */
+const TURN: Partial<Record<PlaceId, number>> = { liman: 1.02 };
 
 const isBuilding = (id: string): id is BuildingId => id in BUILDINGS;
+/** Bina, önceki ünite bitmeden görünmez ve tıklanmaz; bina olmayan yerler hep açıktır. */
+const isOpen = (id: string): boolean => !isBuilding(id) || canBuild(store.state, id);
+
+/** Yerde duran model; kilitli yer için null. */
+function look(id: PlaceId): ModelId | null {
+  if (id === 'kapi') return done('esma') ? 'kapiAcik' : 'kapi';
+  if (!isBuilding(id)) return id;
+  if (!isOpen(id)) return null;
+  if (store.state.buildings[id] === undefined) return 'arsa';
+  return id === 'cami' && done('usta') ? 'camiKulliye' : id;
+}
 const clear = () => store.state.done.includes('insa');
 
 export class CityScene implements Stage {
@@ -81,13 +95,15 @@ export class CityScene implements Stage {
     this.proxy('ali', ALI_AT[0], ALI_AT[1], 1.3, 2.4);
     this.sign('Ali Muallim', ALI_AT[0], height(...ALI_AT) + 2.5, ALI_AT[1], 0.8);
 
-    TOWNSFOLK.concat(TOWNSFOLK.slice(0, 2)).forEach((look, i) => {
-      const who = person(look);
-      who.group.scale.setScalar(0.58);
-      scene.add(who.group);
-      this.walkers.push({ who, path: i, t: (i * 0.37) % 1, dir: i % 2 ? 1 : -1, speed: 0.075 + (i % 3) * 0.012, rest: 0 });
+    const open = this.openPaths();
+    TOWNSFOLK.concat(TOWNSFOLK).forEach((who, i) => {
+      const p = person(who);
+      p.group.scale.setScalar(0.58);
+      scene.add(p.group);
+      this.walkers.push({ who: p, path: open[i % open.length], t: (i * 0.37) % 0.9, dir: i % 2 ? 1 : -1, speed: 0.075 + (i % 3) * 0.012, rest: 0 });
     });
     this.boat = boatModel();
+    this.boat.userData.ark = false;
     scene.add(this.boat);
     for (let i = 0; i < 5; i++) {
       const g = gullModel();
@@ -132,6 +148,7 @@ export class CityScene implements Stage {
     const [x, z] = PLACES[id];
     const group = new THREE.Group();
     group.position.set(x, height(x, z), z);
+    group.rotation.y = TURN[id] ?? 0;
     this.scene.add(group);
     this.spots.set(id, group);
     this.fill(id);
@@ -141,10 +158,13 @@ export class CityScene implements Stage {
 
   private fill(id: PlaceId): void {
     const spot = this.spots.get(id)!.clear();
-    spot.userData.open = id === 'kapi' || id === 'cami' ? opened() : true;
-    if (id === 'cami' && !opened()) return;
-    const empty = isBuilding(id) && store.state.buildings[id] === undefined;
-    spot.add(model(empty ? 'arsa' : id === 'kapi' && opened() ? 'kapiAcik' : id));
+    spot.userData.look = look(id);
+    if (spot.userData.look) spot.add(model(spot.userData.look));
+  }
+
+  /** Açık yerlere giden yolların sırası. */
+  private openPaths(): number[] {
+    return PATH_PLACES.map((p, i) => (isOpen(p) ? i : -1)).filter((i) => i >= 0);
   }
 
   private proxy(target: CityTarget, x: number, z: number, w: number, h: number): void {
@@ -217,7 +237,7 @@ export class CityScene implements Stage {
     const free = (x: number, z: number, gap: number) => {
       if (height(x, z) < 0.55 || Math.hypot(x - POND[0], z - POND[1]) < 2.6 || Math.hypot(x, z) < 3.8) return false;
       if (Object.values(PLACES).some(([px, pz]) => Math.hypot(x - px, z - pz) < gap)) return false;
-      for (let p = 0; p < 6; p++) for (let t = 0; t <= 1; t += 0.1) {
+      for (let p = 0; p < PATH_PLACES.length; p++) for (let t = 0; t <= 1; t += 0.1) {
         const [qx, qz] = alongPath(p, t);
         if (Math.hypot(x - qx, z - qz) < 1.25) return false;
       }
@@ -237,7 +257,7 @@ export class CityScene implements Stage {
     };
     // Evler ve çeşme elle yerleşir; küçük mahalleler oluşturur.
     const homes: [number, number, number, number][] = [
-      [9.3, -2.9, 1, 0.1], [11.4, -1.2, 0.9, 0.5], [-2.2, 10.8, 1, -0.2], [-9.6, 4.4, 0.95, 0.5], [-11.3, 6.6, 0.9, 0.2], [4.9, 11, 0.95, 0.15], [1.2, -8.4, 0.95, 0.3], [1.6, -11.2, 0.9, 0],
+      [9.3, -2.9, 1, 0.1], [11.4, -1.2, 0.9, 0.5], [-2.2, 10.8, 1, -0.2], [-11.6, 3.2, 0.95, 0.5], [-6.4, 10.2, 0.9, 0.2], [4.9, 11, 0.95, 0.15], [-1.2, -8.1, 0.95, 0.3], [5.1, -10.4, 0.9, 0],
     ];
     homes.forEach(([x, z]) => used.push([x, z], [x + 0.8, z], [x - 0.8, z]));
     this.scatter('ev', homes);
@@ -291,7 +311,8 @@ export class CityScene implements Stage {
     const hit = (e: PointerEvent): THREE.Object3D | undefined => {
       ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), this.camera);
       const bubble = [...this.bubbles.values()].map((b) => b.group.userData.hit as THREE.Mesh);
-      return (ray.intersectObjects(bubble, false)[0] ?? ray.intersectObjects(this.proxies, false)[0])?.object;
+      const open = this.proxies.filter((p) => isOpen(p.userData.target));
+      return (ray.intersectObjects(bubble, false)[0] ?? ray.intersectObjects(open, false)[0])?.object;
     };
     const { signal } = this.off;
     el.addEventListener('pointerdown', (e) => {
@@ -300,7 +321,7 @@ export class CityScene implements Stage {
     el.addEventListener('pointerup', (e) => {
       if (!down || !this.controls.enabled || this.flying || e.pointerId !== down.id || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) return;
       const target = hit(e)?.userData.target as CityTarget | undefined;
-      if (target && !((target === 'kapi' || target === 'arena') && !clear()) && !(target === 'cami' && !opened())) this.onSelect(target);
+      if (target && !((target === 'kapi' || target === 'arena') && !clear())) this.onSelect(target);
     }, { signal });
     el.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || e.buttons || !this.controls.enabled) return;
@@ -355,7 +376,8 @@ export class CityScene implements Stage {
   private goal(): PlaceId | null {
     const step = currentStep(store.state);
     if (!step) return null;
-    if (STEPS.find((s) => s.id === step)!.unit === 2) return 'cami';
+    const { unit } = STEPS.find((s) => s.id === step)!;
+    if (unit !== 1) return UNIT_BUILDING[unit];
     return step === 'tevhit' || step === 'esma' ? 'kapi' : 'rasathane';
   }
 
@@ -382,8 +404,19 @@ export class CityScene implements Stage {
   }
 
   refresh(): void {
-    for (const id of ['kapi', 'cami'] as const) if (this.spots.get(id)!.userData.open !== opened()) this.fill(id);
-    this.labels.get('cami')!.visible = opened();
+    for (const id of Object.keys(PLACES) as PlaceId[]) {
+      const [was, now] = [this.spots.get(id)!.userData.look as ModelId | null, look(id)];
+      // Arsadan binaya geçişi raise() canlandırır; burada yalnız kilit ve görünüm değişir.
+      if (was !== now && !(was === 'arsa' && now !== null)) this.fill(id);
+      this.labels.get(id)!.visible = now !== null;
+    }
+    const ark = done('nuh');
+    if (this.boat.userData.ark !== ark) {
+      this.boat.removeFromParent();
+      this.boat = ark ? model('gemi') : boatModel();
+      this.boat.userData.ark = ark;
+      this.scene.add(this.boat);
+    }
     const goal = this.goal();
     this.arrow.visible = goal !== null;
     if (goal) {
@@ -446,7 +479,7 @@ export class CityScene implements Stage {
   }
 
   /** Ünite sonunda kapıdan yükselen ışık. */
-  async lightBeam(place: 'kapi' | 'cami' = 'kapi'): Promise<void> {
+  async lightBeam(place: PlaceId = 'kapi'): Promise<void> {
     await this.fly(place, 0.7);
     const [x, z] = PLACES[place];
     const y = height(x, z);
@@ -526,7 +559,8 @@ export class CityScene implements Stage {
       g.children[1].rotation.z = -flap;
     });
     const b = t * 0.035 + 0.4;
-    this.boat.position.set(Math.cos(b) * 20, 0.05 + Math.sin(t * 1.3) * 0.08, Math.sin(b) * 20);
+    const r = this.boat.userData.ark ? 21 : 20;
+    this.boat.position.set(Math.cos(b) * r, 0.05 + Math.sin(t * 1.3) * 0.08, Math.sin(b) * r);
     this.boat.rotation.set(Math.sin(t) * 0.04, -b, Math.sin(t * 1.2) * 0.05);
 
     breathe(this.ali, t);
@@ -555,6 +589,11 @@ export class CityScene implements Stage {
     }
     w.t += w.dir * w.speed * dt;
     if (w.t > 0.9 || w.t < 0) {
+      // Konağa dönen yürüyüşçü açık yollardan birini seçer.
+      if (w.t < 0) {
+        const open = this.openPaths();
+        if (open.length) w.path = open[Math.floor(Math.random() * open.length)];
+      }
       w.t = THREE.MathUtils.clamp(w.t, 0, 0.9);
       w.dir = w.dir === 1 ? -1 : 1;
       w.rest = 1 + Math.random() * 3;

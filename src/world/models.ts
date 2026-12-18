@@ -12,7 +12,7 @@ const GOLD = '#f0bd52';
 const F = 0; // ön yüz (+z)
 const R = Math.PI / 2; // sağ yüz (+x)
 
-export type ModelId = BuildingId | 'konak' | 'kapi' | 'kapiAcik' | 'arena' | 'arsa';
+export type ModelId = BuildingId | 'konak' | 'kapi' | 'kapiAcik' | 'arena' | 'arsa' | 'camiKulliye' | 'gemi';
 
 const plinth = (b: Builder, w: number, d: number, h = 0.22) => {
   b.box(w, h, d, '#cdb588');
@@ -24,6 +24,10 @@ const lantern = (b: Builder, x: number, y: number, z: number) => {
   b.box(0.2, 0.26, 0.2, ['#ffb84d', '#fff0b8'], x, y + 0.8, z, { finish: 'glow' });
   b.cyl(0.17, 0.02, 0.14, '#4b3a35', x, y + 1.05, z, undefined, 4);
 };
+
+/** Köşesiz düz kutu; kitap sırtı ve çini gibi çok sayıdaki küçük parça için. */
+const slab = (b: Builder, w: number, h: number, d: number, paint: string, x: number, y: number, z: number, ry = 0) =>
+  b.add(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), paint, x, y, z, { ry });
 
 const MODELS: Omit<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
   konak(b) {
@@ -250,6 +254,207 @@ const MODELS: Omit<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
     b.dome(0.5, 0.5, TURQ, sx, 1.56, sz);
     lantern(b, 1.4, 0.32, 2);
   },
+
+  camiKulliye(b) {
+    MODELS.cami(b);
+    // Medrese kanadı: kubbeli odalar sırası
+    b.box(1.6, 0.22, 3.3, '#cdb588', 3.15, 0, -0.75);
+    b.box(1.3, 1.3, 3, PLASTER, 3.15, 0.22, -0.75);
+    b.stones(3, 1.1, 3.8, 0.26, -0.75, R, '#e2c792', 16, 101);
+    b.box(1.42, 0.1, 3.12, '#e8d4a8', 3.15, 1.52, -0.75);
+    for (const z of [-1.75, -0.75, 0.25]) {
+      b.opening(0.3, 0.5, 3.8, 0.7, z, R);
+      b.cyl(0.4, 0.4, 0.14, STONE, 3.15, 1.62, z);
+      b.dome(0.4, 0.5, GREEN, 3.15, 1.76, z, false);
+    }
+    for (const z of [-1.25, -0.25]) b.box(0.18, 0.55, 0.18, '#d9a071', 3.6, 1.62, z);
+    b.opening(0.48, 0.85, 3.15, 0.22, 0.75, F, 'door', GOLD);
+    // Sebil çeşmesi
+    b.box(1.2, 0.22, 0.9, '#cdb588', 3.1, 0, 1.75);
+    b.box(1, 1.15, 0.36, STONE, 3.1, 0.22, 1.62);
+    b.arch(0.64, 0.86, 0.06, TURQ, 3.1, 0.3, 1.81, { finish: 'glaze' });
+    b.arch(0.5, 0.7, 0.06, ['#f4d48a', '#fff3d0'], 3.1, 0.34, 1.83);
+    b.cyl(0.03, 0.03, 0.18, GOLD, 3.1, 0.66, 1.9, { rx: R, finish: 'gold' }, 8);
+    b.box(0.76, 0.2, 0.32, '#e8d4a8', 3.1, 0.22, 2.02);
+    b.box(0.64, 0.03, 0.22, ['#2fb3c4', '#a8f2f5'], 3.1, 0.42, 2.02, { finish: 'glaze' });
+    b.box(1.14, 0.12, 0.5, TURQ, 3.1, 1.37, 1.64, { finish: 'glaze' });
+    b.dome(0.18, 0.28, TURQ, 3.1, 1.49, 1.64);
+  },
+
+  kuranevi(b) {
+    plinth(b, 4.2, 4.2);
+    // Okuma salonu
+    b.box(2.8, 1.7, 2.3, STONE, 0, 0.32, -0.75);
+    b.stones(2.8, 1.3, 0, 0.36, 0.4, F, '#e2c792', 16, 71);
+    b.stones(2.3, 1.3, 1.4, 0.36, -0.75, R, '#e2c792', 14, 73);
+    b.box(2.86, 0.2, 2.36, TURQ, 0, 1.74, -0.75, { finish: 'glaze' }); // çini kuşak
+    for (let i = 0; i < 7; i++) b.box(0.13, 0.13, 0.04, GOLD, -1.05 + i * 0.35, 1.78, 0.44, { rz: Math.PI / 4, finish: 'gold' });
+    b.opening(0.6, 1.05, 0, 0.32, 0.4, F, 'door', GOLD);
+    for (const z of [-1.4, -0.4]) b.opening(0.34, 0.6, 1.4, 0.82, z, R);
+    b.box(2.96, 0.14, 2.46, '#e8d4a8', 0, 2.02, -0.75);
+    // Kasnak ve kubbe
+    b.cyl(0.92, 0.94, 0.36, PLASTER, 0, 2.16, -0.75, undefined, 8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * (Math.PI / 4);
+      b.box(0.14, 0.2, 0.04, ['#ffb84d', '#ffe9a8'], Math.sin(a) * 0.9, 2.24, -0.75 + Math.cos(a) * 0.9, { ry: a, finish: 'glow' });
+    }
+    b.dome(0.94, 1.05, GREEN, 0, 2.52, -0.75);
+    // Revak
+    for (const x of [-1.45, -0.5, 0.5, 1.45]) {
+      b.cyl(0.08, 0.08, 1.24, '#fff3d9', x, 0.32, 1.62, undefined, 10);
+      b.box(0.2, 0.1, 0.2, GOLD, x, 1.5, 1.62, { finish: 'gold' });
+    }
+    b.box(3.2, 0.1, 1.4, '#e8d4a8', 0, 1.58, 1.05);
+    for (let i = 0; i < 5; i++) {
+      const t = i / 5;
+      b.box(3.4, 0.08, 0.32, i % 2 ? '#3fb06f' : '#1c7a52', 0, 1.66 + t * 0.3, 1.78 - t * 1.2, { rx: 0.25 });
+    }
+    // Raflar: revak duvarında kitaplar
+    const BOOKS = ['#b8432a', '#1f9c97', '#e0a04a', '#2f7a50', '#5a4a94'];
+    for (const x of [-1.05, 1.05]) {
+      b.box(0.72, 1.12, 0.24, WOOD, x, 0.32, 0.55);
+      for (let k = 0; k < 3; k++) {
+        slab(b, 0.62, 0.035, 0.22, '#6f4126', x, 0.38 + k * 0.34, 0.6);
+        for (let j = 0; j < 5; j++) slab(b, 0.09, 0.22 + (j % 2) * 0.04, 0.16, BOOKS[(j + k * 2) % 5], x - 0.24 + j * 0.12, 0.415 + k * 0.34, 0.64);
+      }
+    }
+    // Halı, rahle ve açık Kur’an
+    b.box(1, 0.03, 0.7, '#b8432a', 0, 0.32, 1.1);
+    b.box(0.86, 0.035, 0.56, '#e8b04a', 0, 0.33, 1.1);
+    for (const s of [-1, 1]) b.box(0.46, 0.5, 0.05, '#9a6238', 0, 0.35, 1.1 - s * 0.12, { rx: s * 0.5 }); // çapraz rahle
+    b.box(0.56, 0.025, 0.36, '#1c7a52', 0, 0.72, 1.1);
+    for (const s of [-1, 1]) b.box(0.25, 0.03, 0.32, '#fffaf0', s * 0.13, 0.74, 1.1, { rz: s * 0.16 });
+    lantern(b, 1.75, 0.32, 1.85);
+    lantern(b, -1.75, 0.32, 1.85);
+  },
+
+  liman(b) {
+    // Taş rıhtım; +z denize bakar
+    b.box(4.4, 0.34, 2.8, '#cdb588', 0, 0, -0.9);
+    b.box(4.16, 0.08, 2.56, '#e8d4a8', 0, 0.34, -0.9);
+    // Ahşap iskele
+    b.box(1.2, 0.1, 3.1, WOOD, 0.5, 0.32, 1.9);
+    for (let i = 0; i < 10; i++) slab(b, 1.24, 0.02, 0.05, '#6f4126', 0.5, 0.42, 0.55 + i * 0.3);
+    for (const z of [0.9, 2, 3.1]) {
+      for (const x of [-0.08, 1.08]) b.cyl(0.07, 0.07, 2.2, '#6f4126', x, -1.6, z, undefined, 8);
+    }
+    b.torus(0.14, 0.04, '#e0c48a', 0.95, 0.46, 1.5, { rx: R });
+    // Fener: iskele başında, tepesinde ışık
+    const [fx, fz] = [0.5, 3.85];
+    b.cyl(0.62, 0.66, 2, '#cdb588', fx, -1.6, fz, undefined, 10);
+    b.cyl(0.68, 0.68, 0.12, '#e8d4a8', fx, 0.4, fz, undefined, 12);
+    for (let i = 0; i < 4; i++) {
+      const [r0, r1] = [0.44 - i * 0.03, 0.41 - i * 0.03];
+      b.cyl(r0, r1, 0.7, i % 2 ? TURQ : ['#f4ead2', '#fffaf0'], fx, 0.52 + i * 0.7, fz, i % 2 ? { finish: 'glaze' } : undefined, 16);
+    }
+    for (const y of [1.3, 2.7]) b.opening(0.16, 0.3, fx, y, fz + 0.4, F, 'glow', GOLD);
+    b.cyl(0.5, 0.5, 0.1, GOLD, fx, 3.32, fz, { finish: 'gold' });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.cyl(0.015, 0.015, 0.24, GOLD, fx + Math.cos(a) * 0.46, 3.42, fz + Math.sin(a) * 0.46, { finish: 'gold' }, 5);
+    }
+    b.torus(0.46, 0.02, GOLD, fx, 3.66, fz, { rx: R, finish: 'gold' });
+    b.cyl(0.25, 0.25, 0.5, ['#ffb84d', '#fff0b8'], fx, 3.42, fz, { finish: 'glow' }, 12);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      b.cyl(0.02, 0.02, 0.5, GOLD, fx + Math.cos(a) * 0.27, 3.42, fz + Math.sin(a) * 0.27, { finish: 'gold' }, 5);
+    }
+    b.dome(0.33, 0.45, TURQ, fx, 3.92, fz);
+    // Kıssa köşkü
+    const [kx, kz] = [-1.05, -1.1];
+    b.box(1.7, 0.08, 1.7, '#9a6238', kx, 0.42, kz);
+    for (const [x, z] of [[-0.72, -0.72], [0.72, -0.72], [-0.72, 0.72], [0.72, 0.72]]) b.cyl(0.07, 0.07, 1.36, '#fff3d9', kx + x, 0.46, kz + z, undefined, 10);
+    b.roof(2, 2, 0.75, TILE, kx, 1.8, kz, 4);
+    for (const s of [-1, 1]) b.box(1.1, 0.12, 0.3, WOOD, kx, 0.5, kz + s * 0.45);
+    b.box(0.5, 0.06, 0.4, '#fffaf0', kx, 0.62, kz + 0.45);
+    // Yükler
+    b.box(0.42, 0.42, 0.42, ['#a96c3f', '#cf935c'], 1.35, 0.42, -0.4);
+    b.box(0.42, 0.42, 0.42, ['#a96c3f', '#cf935c'], 1.8, 0.42, -0.85, { ry: 0.3 });
+    b.box(0.38, 0.38, 0.38, ['#b8804f', '#dca46c'], 1.55, 0.84, -0.6, { ry: 0.5 });
+    for (const [x, z] of [[0.9, -1.7], [1.35, -1.85]]) {
+      b.cyl(0.19, 0.19, 0.5, ['#8a5433', '#b87a48'], x, 0.42, z, undefined, 14);
+      for (const y of [0.52, 0.8]) b.torus(0.195, 0.02, '#4b3a35', x, y, z, { rx: R });
+    }
+    for (const z of [0.6, 1.6, 2.6]) b.cyl(0.08, 0.1, 0.28, '#4b3a35', -0.12, 0.42, z, undefined, 10);
+    // İskeleye bağlı sandal
+    b.ball(1, ['#8a4a2a', '#c98a52'], -0.6, -0.72, 2.2, { s: [0.36, 0.28, 0.95] });
+    b.box(0.5, 0.06, 0.18, '#e8c08a', -0.6, -0.5, 2.2);
+    lantern(b, -0.1, 0.42, 0.15);
+  },
+
+  mimar(b) {
+    plinth(b, 4.4, 4);
+    // Yarım bina: arka ve sol duvar yükseliyor
+    b.box(2.6, 1.9, 0.4, STONE, -0.3, 0.32, -1.3);
+    b.box(0.4, 1.9, 2.2, STONE, -1.4, 0.32, -0.3);
+    b.stones(2.6, 1.7, -0.3, 0.36, -1.1, F, '#e2c792', 16, 91);
+    b.stones(2.2, 1.7, -1.2, 0.36, -0.3, R, '#e2c792', 14, 93);
+    b.opening(0.5, 0.95, -0.3, 0.6, -1.1, F, 'dark', GOLD);
+    for (let i = 0; i < 5; i++) b.box(0.48, 0.28, 0.4, i % 2 ? '#e8cf9e' : STONE, -1.35 + i * 0.5, 2.22, -1.3);
+    for (let i = 0; i < 2; i++) b.box(0.48, 0.28, 0.4, STONE, -1.35 + i * 0.5, 2.5, -1.3);
+    for (let i = 0; i < 3; i++) b.box(0.4, 0.28, 0.48, STONE, -1.4, 2.22, 0.55 - i * 0.5);
+    // İskele
+    for (const x of [-1, -0.2, 0.6]) b.cyl(0.04, 0.04, 2.5, '#b87a48', x, 0.32, -0.75, undefined, 8);
+    for (const y of [1.1, 2.1]) b.box(2.1, 0.06, 0.42, '#c99a62', -0.2, y, -0.78);
+    b.cyl(0.025, 0.025, 1.3, '#b87a48', -0.6, 1.16, -0.62, { rz: 0.9 }, 6);
+    b.cyl(0.025, 0.025, 1.3, '#b87a48', 0.2, 1.16, -0.62, { rz: -0.9 }, 6);
+    // Vinç ve inen taş
+    b.cyl(0.07, 0.06, 3, WOOD, 0.95, 0.32, 0.2, undefined, 8);
+    b.box(0.09, 0.09, 1.6, WOOD, 0.95, 3.2, -0.45);
+    b.cyl(0.015, 0.015, 0.45, '#4b3a35', 0.95, 2.78, -0.98, undefined, 5);
+    b.box(0.4, 0.26, 0.3, STONE, 0.95, 2.52, -0.98);
+    // Çini fırını
+    b.cyl(0.5, 0.52, 0.5, '#c9623a', 1.5, 0.32, -1.25, undefined, 14);
+    b.dome(0.5, 0.6, ['#b8432a', '#e57647'], 1.5, 0.82, -1.25, false);
+    b.opening(0.26, 0.3, 1.5, 0.36, -0.75, F, 'glow', '#6f4126');
+    // Taş blokları
+    for (const [x, y, z, ry] of [[-0.85, 0, 0.95, 0], [-0.35, 0, 1.05, 0.1], [-0.6, 0.3, 1, -0.15], [-1.35, 0, 1.55, 0.3]] as const) {
+      b.box(0.48, 0.3, 0.34, ['#e2c792', '#f5e2b8'], x, 0.32 + y, z, { ry });
+    }
+    // Çini panolar
+    const TILES = ['#1f9c97', '#2f6fb8', '#fff3d9'];
+    const panel = (x: number, z: number, ry: number) => {
+      const [cx, sx] = [Math.cos(ry), Math.sin(ry)];
+      for (const u of [-0.34, 0.34]) b.cyl(0.03, 0.03, 1.1, WOOD, x + cx * u - sx * 0.08, 0.32, z - sx * u - cx * 0.08, undefined, 6);
+      b.box(0.86, 0.86, 0.05, '#fff3d9', x, 0.5, z, { ry });
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        const [u, v] = [(i - 1) * 0.26, j * 0.26 + 0.56];
+        slab(b, 0.24, 0.24, 0.03, TILES[(i + j) % 2], x + cx * u + sx * 0.035, v, z - sx * u + cx * 0.035, ry);
+        b.box(0.1, 0.1, 0.02, GOLD, x + cx * u + sx * 0.055, v + 0.07, z - sx * u + cx * 0.055, { ry, rz: Math.PI / 4, finish: 'gold' });
+      }
+    };
+    panel(1.05, 1.15, 0.3);
+    panel(1.75, 0.3, 0.9);
+    // Çizim masası ve pergel
+    b.box(0.7, 0.06, 0.48, WOOD, 0.15, 0.82, 1.55);
+    for (const [x, z] of [[-0.12, 1.37], [0.42, 1.37], [-0.12, 1.73], [0.42, 1.73]]) b.cyl(0.03, 0.03, 0.5, '#6f4126', x, 0.32, z, undefined, 6);
+    b.box(0.5, 0.02, 0.36, '#fffaf0', 0.15, 0.88, 1.55, { ry: 0.15 });
+    for (const s of [-1, 1]) b.cyl(0.012, 0.012, 0.32, GOLD, 0.2 + s * 0.06, 0.9, 1.55, { rz: s * 0.35, finish: 'gold' }, 5);
+    lantern(b, -1.85, 0.32, 1.7);
+  },
+
+  gemi(b) {
+    // Nuh’un gemisi: geniş ahşap gövde ve kamara; burnu +z
+    b.add(new THREE.SphereGeometry(1, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), ['#5a3520', '#9a6238'], 0, 0.75, 0, { s: [1.15, 1, 3] });
+    for (const [y, k] of [[0.45, 0.954], [0.15, 0.8]]) b.torus(1, 0.035, '#4b2c1a', 0, y, 0, { rx: R, s: [1.15 * k, 3 * k, 1] });
+    b.torus(1, 0.07, '#6f4126', 0, 0.76, 0, { rx: R, s: [1.16, 3.02, 1] });
+    b.add(new THREE.CircleGeometry(1, 28).rotateX(-R), '#c99a62', 0, 0.74, 0, { s: [1.12, 1, 2.96] });
+    for (const s of [-1, 1]) b.cyl(0.13, 0.08, 1, WOOD, 0, 0.5, s * 2.85, { rx: s * 0.45 });
+    // Kamara
+    b.box(1.5, 0.9, 2.6, ['#9a6238', '#c08c5a'], 0, 0.74, -0.1);
+    for (const z of [-0.9, -0.1, 0.7]) {
+      for (const s of [-1, 1]) b.box(0.05, 0.24, 0.3, ['#ffb84d', '#ffe9a8'], s * 0.76, 1.14, z, { finish: 'glow' });
+    }
+    b.box(0.42, 0.6, 0.05, '#5a3520', 0, 0.74, 1.21);
+    b.roof(1.8, 2.9, 0.6, ['#6f4126', '#9a6238'], 0, 1.64, -0.1, 4);
+    // Zeytin dalı taşıyan güvercin
+    b.ball(0.12, '#ffffff', 0, 2.36, 0.4, { s: [0.8, 0.8, 1.4] });
+    b.ball(0.08, '#ffffff', 0, 2.46, 0.56);
+    b.cyl(0.02, 0.005, 0.06, '#f0a030', 0, 2.46, 0.63, { rx: R }, 5);
+    for (const s of [-1, 1]) b.box(0.3, 0.03, 0.16, '#f4f4f4', s * 0.16, 2.4, 0.38, { rz: s * 0.4 });
+    b.cyl(0.01, 0.01, 0.2, '#4f7a3a', 0.04, 2.44, 0.66, { rz: R }, 5);
+    for (const x of [-0.04, 0.06, 0.13]) b.ball(0.03, '#6fae4a', x, 2.45, 0.67, { s: [1.6, 0.6, 1] });
+  },
 };
 
 function gate(b: Builder, open: boolean): void {
@@ -341,7 +546,7 @@ const MORE: Pick<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
 };
 
 export function model(id: ModelId): THREE.Group {
-  const b = new Builder();
+  const b = new Builder(id !== 'gemi');
   (MODELS[id as keyof typeof MODELS] ?? MORE[id as keyof typeof MORE])(b);
   return b.build();
 }
