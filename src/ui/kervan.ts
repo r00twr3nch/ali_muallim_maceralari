@@ -1,5 +1,5 @@
 import { addKervan, freeNames, useKervan } from '../core/save';
-import { STEPS, UNIT_NAMES, currentStep, type State } from '../core/state';
+import { STEPS, UNIT_NAMES, currentStep, unitSteps, type State } from '../core/state';
 import { store } from '../core/store';
 import { CHILD } from '../art/svg';
 import { button, h, panel, svg } from './dom';
@@ -13,8 +13,8 @@ export const level = (s: State) => 1 + Math.floor(s.done.length / 2);
 export function where(s: State): string {
   const step = STEPS.find((x) => x.id === currentStep(s));
   if (!step) return 'Bütün üniteleri tamamladı';
-  const unit = STEPS.filter((x) => x.unit === step.unit);
-  return `${UNIT_NAMES[step.unit]}, ${unit.filter((x) => s.done.includes(x.id)).length} / ${unit.length} görev`;
+  const unit = unitSteps(step.unit); // Harita gibi: isteğe bağlı görevler sayılmaz.
+  return `${UNIT_NAMES[step.unit]}, ${unit.filter((id) => s.done.includes(id)).length} / ${unit.length} görev`;
 }
 
 function card(s: State, act: () => void, label: string): HTMLElement {

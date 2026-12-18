@@ -115,7 +115,7 @@ export const STEPS: { id: StepId; unit: Unit; title: string; reward: Amounts; ex
   { id: 'liman-insa', unit: 4, title: 'Kıssalar Limanı’nı kur', reward: {} },
   { id: 'elciler', unit: 4, title: 'Allah’ın elçileri', reward: { bilgi: 100 } },
   { id: 'nuh', unit: 4, title: 'Hz. Nuh’un gemisi', reward: { iyilik: 150 } },
-  { id: 'ibrahim', unit: 4, title: 'Hz. İbrahim’in bahçesi', reward: { hazine: 150 } },
+  { id: 'ibrahim', unit: 4, title: 'Hz. İbrahim’in kıssası', reward: { hazine: 150 } },
   { id: 'musa-isa', unit: 4, title: 'Hz. Musa ve Hz. İsa', reward: { bilgi: 100 } },
   { id: 'ululazm', unit: 4, title: 'Fenerin beş ışığı', reward: { iyilik: 100 } },
   { id: 'kureys', unit: 4, title: 'Kureyş Mührü', reward: { hazine: 1000 } },

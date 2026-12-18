@@ -70,6 +70,10 @@
 - **Mimari bilgiler:** Külliye yapıları, cami bölümleri, süsleme sanatları ve cami örneklerinin kısa tanımları kontrol edilmeli.
 - **Maliyet ve ödüller:** Kur’an Evi 700, Kıssalar Limanı 700, Mimar Ocağı 800 Hazine; görev ödülleri ve saatlik üretim oyun için seçildi, dokümanda yok. Her ünitenin son görevi +1000 Hazine veren bir mühürdür.
 - **GDD'deki "Adap ve Nezaket":** Kalktı; MEB programı esas alındı (proje sahibinin kararı).
+- **Peygamberlerin özellikleri beş:** Tasarım dört özellikten söz ediyordu; oyun beşini öğretiyor: sıdk, emanet, fetânet, tebliğ, ismet (`ELCILER`, `unit4.ts`). Ders kitabındaki sayı ve adlarla karşılaştırılmalı.
+- **Bina adı "Mimar Ocağı":** Tasarımda "Mimar Atölyesi" yazıyordu. "Atölye" sözcüğü Zanaat Atölyesi'nde kullanıldığı için karışmasın diye "Mimar Ocağı" seçildi.
+- **Hz. İbrahim metinleri değişti:** Şehirde görünmeyen bir bahçe vaat ediliyordu. Hatırlatma artık "Hz. İbrahim’in kıssası seni bekliyor. Olayları öğütleriyle eşle.", bitiş cümlesi "Maşallah evlat! Allah’a güvenen Hz. İbrahim’e ateş serin ve esenlik oldu. O bize tevhidi, tevekkülü ve cömertliği öğretir." Görev ve bulmaca adı "Hz. İbrahim’in kıssası / Kıssası" oldu.
+- **Nuh’un gemisinde güvercin yok:** Zeytin dalı taşıyan güvercin Kur’an kıssasında geçmediği (Tevrat motifi) için modelden çıkarıldı; gemi aynı kaldı.
 
 ## 3.-5. Ünite: ses ve eski kayıtlar
 

@@ -103,7 +103,7 @@ export const LESSONS: Partial<Record<StepId, Lesson>> = {
     play: () => order('Hz. Nuh’un Gemisi', NUH, NUH_HINTS, 'Sıra doğru! Parlayan kartlar kıssanın öğüdünü taşır: sabır ve sebat.'),
     done: NUH_DONE,
   },
-  ibrahim: { lesson: IBRAHIM_LESSON, play: () => match('Hz. İbrahim’in Bahçesi', IBRAHIM, IBRAHIM_HINTS), done: IBRAHIM_DONE },
+  ibrahim: { lesson: IBRAHIM_LESSON, play: () => match('Hz. İbrahim’in Kıssası', IBRAHIM, IBRAHIM_HINTS), done: IBRAHIM_DONE },
   'musa-isa': { lesson: MUSA_ISA_LESSON, play: () => sort('Hz. Musa ve Hz. İsa', MUSA_ISA_CARDS, MUSA_ISA_BINS, MUSA_ISA_HINTS), done: MUSA_ISA_DONE },
   ululazm: { lesson: ULULAZM_LESSON, play: () => words('Fenerin Beş Işığı', ULULAZM, ULULAZM_HINTS), done: ULULAZM_DONE },
   kureys: { lesson: KUREYS_LESSON, play: () => fill('Kureyş Mührü', KUREYS, KUREYS_HINTS), done: KUREYS_DONE },

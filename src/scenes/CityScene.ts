@@ -5,7 +5,7 @@ import { store } from '../core/store';
 import { calm, easeInOut, easeOut, easeOutBack, type Engine, type Stage } from '../world/engine';
 import { Particles, puff } from '../world/fx';
 import { Builder, blob, canvasTexture, glowTexture, seeded } from '../world/kit';
-import { ALI, TOWNSFOLK, arrowModel, model, nature, person, resourceModel, type ModelId, type Person } from '../world/models';
+import { ALI, LIMAN_FENER, TOWNSFOLK, arrowModel, model, nature, person, resourceModel, type ModelId, type Person } from '../world/models';
 import { PATH_PLACES, PLACES, POND, SKY, alongPath, desert, height, ground, sea, type PlaceId } from '../world/terrain';
 
 export type CityTarget = BuildingId | 'ali' | 'konak' | 'kapi' | 'arena';
@@ -153,6 +153,12 @@ export class CityScene implements Stage {
     this.spots.set(id, group);
     this.fill(id);
     this.proxy(id, x, z, id === 'konak' ? 3.6 : 4.2, 4.6);
+    if (id === 'liman') {
+      // Fener rıhtımdan denize uzanır, dönen grupla birlikte arsa kutusunun dışında kalır.
+      group.updateMatrixWorld();
+      const p = group.localToWorld(new THREE.Vector3(LIMAN_FENER[0], 0, LIMAN_FENER[1]));
+      this.proxy(id, p.x, p.z, 1.8, 5.4, group.position.y - 0.6);
+    }
     this.labels.set(id, this.sign(NAMES[id], x, group.position.y + TOPS[id], z));
   }
 
@@ -167,9 +173,9 @@ export class CityScene implements Stage {
     return PATH_PLACES.map((p, i) => (isOpen(p) ? i : -1)).filter((i) => i >= 0);
   }
 
-  private proxy(target: CityTarget, x: number, z: number, w: number, h: number): void {
+  private proxy(target: CityTarget, x: number, z: number, w: number, h: number, base = height(x, z)): void {
     const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ visible: false }));
-    box.position.set(x, height(x, z) + h / 2, z);
+    box.position.set(x, base + h / 2, z);
     box.userData.target = target;
     this.proxies.push(box);
     this.scene.add(box);

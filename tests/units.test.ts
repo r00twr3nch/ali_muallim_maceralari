@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import * as U4 from '../src/content/unit4';
 import { progress } from '../src/core/school';
+import { LESSONS } from '../src/lessons';
+import { where } from '../src/ui/kervan';
 import {
   BUILDINGS, STEPS, UNIT_BUILDING, UNIT_FINAL, build, canBuild, completeStep, currentStep, freshState, optionalSteps, unitDone, unitSteps,
   type State, type StepId, type Unit,
@@ -62,5 +65,35 @@ describe('beş ünite', () => {
     const extra = STEPS.filter((x) => x.extra).map((x) => [x.id, x.reward]);
     expect(extra).toEqual([['ihlas', { bilgi: 100 }], ['namaz-cesit', { iyilik: 100 }]]);
     expect([3, 4, 5].map((u) => unitSteps(u as Unit).length)).toEqual([5, 7, 7]);
+  });
+});
+
+describe('son inceleme', () => {
+  it('isteğe bağlı İhlas ödülünü bir kez verir ve defterden düşer', () => {
+    const s = finish(rich(), [1]);
+    expect(optionalSteps(s)).toContain('ihlas');
+    const once = completeStep(s, 'ihlas');
+    expect(once.bilgi).toBe(s.bilgi + 100);
+    expect(optionalSteps(once)).not.toContain('ihlas');
+    const twice = completeStep(once, 'ihlas');
+    expect(twice).toBe(once);
+    expect(twice.bilgi).toBe(once.bilgi);
+  });
+  it('tahiyyat bitmeden saf’tan sonra namaz-cesit zorunlu sıradaki görevdir', () => {
+    let s = finish(rich(), [1]);
+    for (const id of ['cami-insa', 'sartlar', 'abdest', 'teyemmum', 'cemaat', 'hutbe', 'saf'] as StepId[]) s = completeStep(s, id);
+    expect(currentStep(s)).toBe('namaz-cesit');
+    expect(optionalSteps(s)).not.toContain('namaz-cesit');
+  });
+  it('kervan kartı görevleri harita gibi sayar (isteğe bağlılar hariç)', () => {
+    let s = rich();
+    for (const id of ['insa', 'yorunge', 'ayet-rahman', 'ayet-mulk', 'ayet-nahl', 'ayet-enam', 'tevhit'] as StepId[]) s = completeStep(s, id);
+    expect(where(s)).toContain(`7 / ${unitSteps(1).length} görev`);
+    expect(where(completeStep(s, 'ihlas'))).toContain(`7 / ${unitSteps(1).length} görev`);
+  });
+  it('Hz. İbrahim metinleri şehirde görünmeyen bir bahçe vaat etmez', () => {
+    const texts = [U4.REMINDERS4.ibrahim!, ...U4.IBRAHIM_LESSON, ...U4.IBRAHIM_DONE, ...U4.BUILT4, STEPS.find((x) => x.id === 'ibrahim')!.title];
+    for (const t of texts) expect(t, t).not.toMatch(/bahçe|yeşer/i);
+    expect(LESSONS.ibrahim!.play.toString()).not.toMatch(/Bahçe/);
   });
 });

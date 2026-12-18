@@ -340,7 +340,7 @@ const MODELS: Omit<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
     }
     b.torus(0.14, 0.04, '#e0c48a', 0.95, 0.46, 1.5, { rx: R });
     // Fener: iskele başında, tepesinde ışık
-    const [fx, fz] = [0.5, 3.85];
+    const [fx, fz] = LIMAN_FENER;
     b.cyl(0.62, 0.66, 2, '#cdb588', fx, -1.6, fz, undefined, 10);
     b.cyl(0.68, 0.68, 0.12, '#e8d4a8', fx, 0.4, fz, undefined, 12);
     for (let i = 0; i < 4; i++) {
@@ -447,13 +447,6 @@ const MODELS: Omit<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
     }
     b.box(0.42, 0.6, 0.05, '#5a3520', 0, 0.74, 1.21);
     b.roof(1.8, 2.9, 0.6, ['#6f4126', '#9a6238'], 0, 1.64, -0.1, 4);
-    // Zeytin dalı taşıyan güvercin
-    b.ball(0.12, '#ffffff', 0, 2.36, 0.4, { s: [0.8, 0.8, 1.4] });
-    b.ball(0.08, '#ffffff', 0, 2.46, 0.56);
-    b.cyl(0.02, 0.005, 0.06, '#f0a030', 0, 2.46, 0.63, { rx: R }, 5);
-    for (const s of [-1, 1]) b.box(0.3, 0.03, 0.16, '#f4f4f4', s * 0.16, 2.4, 0.38, { rz: s * 0.4 });
-    b.cyl(0.01, 0.01, 0.2, '#4f7a3a', 0.04, 2.44, 0.66, { rz: R }, 5);
-    for (const x of [-0.04, 0.06, 0.13]) b.ball(0.03, '#6fae4a', x, 2.45, 0.67, { s: [1.6, 0.6, 1] });
   },
 };
 
@@ -544,6 +537,9 @@ const MORE: Pick<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
     b.box(0.24, 0.16, 0.08, '#5d6b78', 0.19, 1.28, 0.56, { rz: 0.7 });
   },
 };
+
+/** Liman fenerinin modeldeki yeri (x, z); şehir buraya ayrı bir dokunma kutusu koyar. */
+export const LIMAN_FENER: [number, number] = [0.5, 3.85];
 
 export function model(id: ModelId): THREE.Group {
   const b = new Builder(id !== 'gemi');

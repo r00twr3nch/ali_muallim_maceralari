@@ -206,11 +206,11 @@ export class GameFlow {
     await say(lesson);
     if (!(await play()) || !(await this.ask(step))) return;
     const unit = finalOf(step);
-    if (unit) {
-      sound.win();
-      await this.city.lightBeam(UNIT_BUILDING[unit]);
-    }
+    if (unit) sound.win();
+    if (unit && unit !== 5) await this.city.lightBeam(UNIT_BUILDING[unit]);
     this.finish(step);
+    // Usta Mührü Ulu Cami’ye külliye halkasını ekler; ışık orada, çocuk değişimi görürken yükselir.
+    if (unit === 5) await this.city.lightBeam('cami');
     if (done) await say(done);
     if (unit) await this.closeUnit(unit);
   }

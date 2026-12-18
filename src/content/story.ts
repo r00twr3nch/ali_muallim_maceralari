@@ -20,11 +20,6 @@ export const REMINDERS: Partial<Record<StepId, string>> = {
   tevhit: 'Sis dağıldı, eski kapı göründü. Üzerindeki Tevhit Mührü’nü tamamlamalısın.',
   esma: 'Mühür parlıyor. Geriye kapının üç taşlı kilidi kaldı.',
 };
-export const ALL_DONE = [
-  'Birinci üniteyi tamamladın evlat. Şehrin seninle güzelleşiyor.',
-  'Binalarını kurmaya devam et. Arınma Şadırvanı’nın yolu yakında açılacak.',
-];
-
 export const BUILT = [
   'Maşallah, Rasathane yükseldi! Bak, sis de dağılıyor.',
   'Teleskoba dokun evlat. Gökyüzünün sana anlatacakları var.',

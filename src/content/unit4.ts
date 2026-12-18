@@ -12,7 +12,7 @@ export const REMINDERS4: Partial<Record<StepId, string>> = {
   'liman-insa': 'Kıyıdaki arsa seni bekliyor. Kıssalar Limanı’nı kuralım.',
   elciler: 'İskeledeki kartlar peygamberlerin özelliklerini anlatıyor. Onları eşleyelim.',
   nuh: 'Limandaki tekne Hz. Nuh’un kıssasını bekliyor. Olayları sıraya koyalım.',
-  ibrahim: 'Hz. İbrahim’in bahçesi yeşermeyi bekliyor. Olayları öğütleriyle eşle.',
+  ibrahim: 'Hz. İbrahim’in kıssası seni bekliyor. Olayları öğütleriyle eşle.',
   'musa-isa': 'İki kâse var: biri Hz. Musa’nın, biri Hz. İsa’nın. Kartları ayıralım.',
   ululazm: 'Fenerin beş ışığı sönük. Beş büyük peygamberin adını diz.',
   kureys: 'Son görev Kureyş Mührü. Kureyş suresinin anlamını tamamla.',
@@ -73,7 +73,7 @@ export const IBRAHIM_HINTS = [
   'Tevekkül, elinden geleni yapıp Allah’a güvenmektir.',
   'Kâbe’yi baba oğul birlikte yaptılar. Misafir ağırlamak cömertliktir.',
 ];
-export const IBRAHIM_DONE = ['Bahçe yeşerdi! Hz. İbrahim bize tevhidi, tevekkülü ve cömertliği öğretir.'];
+export const IBRAHIM_DONE = ['Maşallah evlat! Allah’a güvenen Hz. İbrahim’e ateş serin ve esenlik oldu. O bize tevhidi, tevekkülü ve cömertliği öğretir.'];
 
 export const MUSA_ISA_LESSON = [
   'Hz. Musa’ya Tevrat, Hz. İsa’ya İncil verildi. İkisi de insanları tek Allah’a çağırdı.',
