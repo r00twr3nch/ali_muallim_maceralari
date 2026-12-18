@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { champion, isOver, newDuel, playRound, roundScore, settle } from '../src/core/duel';
+import { champion, crown, isOver, newDuel, playRound, roundScore, settle } from '../src/core/duel';
 import { freshState, parseSave } from '../src/core/state';
 
 const yes = (seconds: number) => ({ right: true, seconds });
@@ -42,20 +42,23 @@ describe('düello', () => {
   });
   it('ödülü yalnız şehrin sahibi alır, günde en fazla üç kez', () => {
     let s = freshState();
-    expect(settle(s, ['A', 'B'], 1, 'g1').next.hazine).toBe(s.hazine);
-    for (let i = 0; i < 4; i++) s = settle(s, ['A', 'B'], 0, 'g1').next;
+    expect(settle(s, 1, 'g1').next.hazine).toBe(s.hazine);
+    for (let i = 0; i < 4; i++) s = settle(s, 0, 'g1').next;
     expect(s.hazine).toBe(freshState().hazine + 600);
     expect(s.iyilik).toBe(150);
-    expect(s.duel.kings.A).toEqual({ now: 4, best: 4 });
-    expect(settle(s, ['A', 'B'], 0, 'g2').reward).not.toBeNull();
+    expect(settle(s, 0, 'g2').reward).not.toBeNull();
+    expect(settle(s, null, 'g2').reward).toBeNull();
   });
-  it('kaybedenin serisi sıfırlanır, rekoru kalır', () => {
-    let s = settle(freshState(), ['A', 'B'], 0, 'g').next;
-    s = settle(s, ['A', 'B'], 1, 'g').next;
-    expect(s.duel.kings).toEqual({ A: { now: 0, best: 1 }, B: { now: 1, best: 1 } });
+  it('kazananın serisi uzar; kaybedenin serisi sıfırlanır, rekoru kalır', () => {
+    let k = crown({}, ['A', 'B'], 0);
+    k = crown(k, ['A', 'B'], 0);
+    expect(k.A).toEqual({ now: 2, best: 2 });
+    k = crown(k, ['A', 'B'], 1);
+    expect(k).toEqual({ A: { now: 0, best: 2 }, B: { now: 1, best: 1 } });
+    expect(crown(k, ['A', 'B'], null)).toBe(k);
   });
-  it('düellosuz eski kayıt açılır', () => {
+  it('düellosuz eski kervan kaydı açılır', () => {
     const { duel: _, ...old } = freshState();
-    expect(parseSave(JSON.stringify({ ...old, hazine: 900 }))).toMatchObject({ hazine: 900, duel: { rewarded: 0, kings: {} } });
+    expect(parseSave(JSON.stringify({ ...old, hazine: 900 }))).toMatchObject({ hazine: 900, duel: { rewarded: 0 } });
   });
 });

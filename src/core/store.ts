@@ -1,4 +1,5 @@
-import { parseSave, type State } from './state';
+import { parseSaveFile, type Save } from './save';
+import type { State } from './state';
 
 const KEY = 'ali-muallim-kayit';
 type Listener = (s: State, before: State) => void;
@@ -12,19 +13,30 @@ const read = (): string | null => {
 };
 
 class Store {
-  state: State = parseSave(read());
+  file: Save = parseSaveFile(read());
   private listeners = new Set<Listener>();
 
+  /** Oynayan kervan. */
+  get state(): State {
+    return this.file.kervanlar[this.file.aktif];
+  }
+
   set(next: State): void {
+    if (next === this.state) return;
+    this.setFile({ ...this.file, kervanlar: this.file.kervanlar.map((k, i) => (i === this.file.aktif ? next : k)) });
+  }
+
+  /** Bütün kaydı değiştirir: kervan ekleme, panel işlemleri. */
+  setFile(next: Save): void {
     const before = this.state;
-    if (next === before) return;
-    this.state = next;
+    if (next === this.file) return;
+    this.file = next;
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
     } catch {
       /* kayıt yapılamıyor, oyun devam eder */
     }
-    this.listeners.forEach((l) => l(next, before));
+    this.listeners.forEach((l) => l(this.state, before));
   }
 
   subscribe(l: Listener): void {

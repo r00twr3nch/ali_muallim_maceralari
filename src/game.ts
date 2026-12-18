@@ -185,7 +185,7 @@ export class GameFlow {
     }
     void this.run(() => this.stage(new DuelScene(this.engine), 'Bilgelik Arenası', async (scene, controls, exit) => {
       controls.remove();
-      if (Object.keys(store.state.duel.kings).length === 0) await say(ARENA_LESSON);
+      if (Object.keys(store.file.kings).length === 0) await say(ARENA_LESSON);
       await duel(scene, this.questions.filter((q) => q.step === 'duello'), exit);
     }));
   }

@@ -1,7 +1,8 @@
 import { sound } from '../audio/sound';
 import { DUEL_LOST, DUEL_WON } from '../content/story';
-import { REWARDS_PER_DAY, SECONDS, champion, isOver, newDuel, playRound, settle, type Duel, type Reply, type Side } from '../core/duel';
+import { REWARDS_PER_DAY, SECONDS, champion, crown, isOver, newDuel, playRound, settle, type Duel, type Reply, type Side } from '../core/duel';
 import type { Question } from '../core/questions';
+import { CARAVANS } from '../core/save';
 import { RESOURCES } from '../core/state';
 import { store } from '../core/store';
 import type { DuelScene } from '../scenes/DuelScene';
@@ -10,8 +11,6 @@ import { button, h, icon, panel, ui, wait } from './dom';
 import { amounts } from './hud';
 import { shuffled } from './puzzles';
 
-/** Hazır adlar: çocuklar gerçek adını yazmaz, uygunsuz ad da oluşmaz. */
-const CARAVANS = ['Yıldız', 'Pusula', 'Zeytin', 'Lale', 'Yunus', 'Anka', 'Çınar', 'Rüzgâr', 'Kandil', 'Turna', 'Bahar', 'Derya'].map((n) => `${n} Kervanı`);
 const ROBOT = 'Gezgin Kervan';
 
 interface Setup {
@@ -89,7 +88,7 @@ function choose(): Promise<Setup | null> {
 }
 
 function kings(): HTMLElement | null {
-  const list = Object.entries(store.state.duel.kings).filter(([, k]) => k.best > 0).sort((a, b) => b[1].best - a[1].best).slice(0, 5);
+  const list = Object.entries(store.file.kings).filter(([, k]) => k.best > 0).sort((a, b) => b[1].best - a[1].best).slice(0, 5);
   if (!list.length) return null;
   return h('section', 'kings', h('h3', '', 'Düello Kralları'), h('ol', '', ...list.map(([name, k]) =>
     h('li', '', h('strong', '', name), h('span', '', `üst üste ${k.best} galibiyet`)))));
@@ -151,8 +150,9 @@ async function match(scene: DuelScene, setup: Setup, questions: Question[], exit
   const won = champion(d);
   scene.finish(won);
   const today = new Date().toLocaleDateString('sv');
-  const { next, reward } = settle(store.state, names, won, today);
+  const { next, reward } = settle(store.state, won, today);
   store.set(next);
+  store.setFile({ ...store.file, kings: crown(store.file.kings, names, won) });
   if (won === 0 || (won === 1 && !robot)) sound.win();
   await wait(1500);
   layer.remove();

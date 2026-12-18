@@ -57,8 +57,22 @@ export const STEPS: { id: StepId; title: string; reward: Amounts }[] = [
   { id: 'esma', title: 'Esma-i Hüsna Kilidi’ni aç', reward: { hazine: 1000 } },
 ];
 
+/** Bir görevde ilk denemeden doğru sayısı, yanlış sayısı ve alınan ipucu. */
+export interface Stat {
+  right: number;
+  wrong: number;
+  hints: number;
+}
+/** Öğretmenden ya da yöneticiden gelen, kervan açılınca duyurulacak haber. */
+export interface Notice {
+  text: string;
+  reward: Amounts;
+}
+
+/** Bir kervanın şehri ve ilerlemesi. */
 export interface State {
   v: 1;
+  name: string;
   hazine: number;
   bilgi: number;
   iyilik: number;
@@ -68,22 +82,25 @@ export interface State {
   introSeen: boolean;
   sound: boolean;
   duel: DuelRecord;
+  stats: Partial<Record<StepId, Stat>>;
+  titles: string[];
+  inbox: Notice[];
+  /** Son oynanan gün (YYYY-AA-GG). */
+  played: string;
 }
 
 export interface DuelRecord {
   /** Ödül verilen gün (YYYY-AA-GG) ve o gün kazanılan ödül sayısı. */
   day: string;
   rewarded: number;
-  /** Kervan adı → şu anki ve en uzun galibiyet serisi. */
-  kings: Record<string, { now: number; best: number }>;
 }
 
 const HOUR = 3_600_000;
 const MAX_HOURS = 24;
 
-export const freshState = (): State => ({
-  v: 1, hazine: 250, bilgi: 0, iyilik: 0, buildings: {}, done: [], introSeen: false, sound: true,
-  duel: { day: '', rewarded: 0, kings: {} },
+export const freshState = (name = 'Yıldız Kervanı'): State => ({
+  v: 1, name, hazine: 250, bilgi: 0, iyilik: 0, buildings: {}, done: [], introSeen: false, sound: true,
+  duel: { day: '', rewarded: 0 }, stats: {}, titles: [], inbox: [], played: '',
 });
 
 export const add = (s: State, a: Amounts, sign = 1): State => {
@@ -133,31 +150,49 @@ export function collect(s: State, id: BuildingId, now: number): State {
 export const currentStep = (s: State): StepId | null => STEPS.find((x) => !s.done.includes(x.id))?.id ?? null;
 
 export function parseSave(raw: string | null): State {
-  const fresh = freshState();
-  let d: Partial<State>;
   try {
-    d = JSON.parse(raw ?? '');
+    return parseKervan(JSON.parse(raw ?? '')) ?? freshState();
   } catch {
-    return fresh;
+    return freshState();
   }
-  if (!d || d.v !== 1 || !d.buildings || typeof d.buildings !== 'object' || !Array.isArray(d.done)) return fresh;
-  if (!RESOURCES.every((r) => Number.isFinite(d[r]) && d[r]! >= 0)) return fresh;
-  const buildings: State['buildings'] = {};
-  for (const id of BUILDING_IDS) if (Number.isFinite(d.buildings[id])) buildings[id] = d.buildings[id];
-  return {
-    v: 1, hazine: d.hazine!, bilgi: d.bilgi!, iyilik: d.iyilik!, buildings,
-    done: STEPS.map((x) => x.id).filter((id) => d.done!.includes(id)),
-    introSeen: d.introSeen === true,
-    sound: d.sound !== false,
-    duel: parseDuel(d.duel),
-  };
 }
 
-function parseDuel(d: Partial<DuelRecord> | undefined): DuelRecord {
-  const kings: DuelRecord['kings'] = {};
-  for (const [name, k] of Object.entries(d?.kings ?? {})) {
-    if (Number.isInteger(k?.now) && Number.isInteger(k?.best) && k.now >= 0) kings[name] = { now: k.now, best: Math.max(k.now, k.best) };
+const count = (n: unknown): number => (Number.isInteger(n) && (n as number) >= 0 ? (n as number) : 0);
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+export function parseAmounts(a: unknown): Amounts {
+  const out: Amounts = {};
+  if (isObject(a)) for (const r of RESOURCES) if (Number.isFinite(a[r]) && (a[r] as number) > 0) out[r] = a[r] as number;
+  return out;
+}
+
+/** Tek kervanın kaydını doğrular; okunamıyorsa null. Adı olmayan eski kayıt varsayılan adı alır. */
+export function parseKervan(x: unknown): State | null {
+  if (!isObject(x)) return null;
+  const d = x as Partial<State>;
+  if (d.v !== 1 || !isObject(d.buildings) || !Array.isArray(d.done)) return null;
+  if (!RESOURCES.every((r) => Number.isFinite(d[r]) && d[r]! >= 0)) return null;
+  const buildings: State['buildings'] = {};
+  for (const id of BUILDING_IDS) if (Number.isFinite(d.buildings[id])) buildings[id] = d.buildings[id];
+  const stats: State['stats'] = {};
+  if (isObject(d.stats)) {
+    for (const { id } of STEPS) {
+      const s = d.stats[id];
+      if (isObject(s)) stats[id] = { right: count(s.right), wrong: count(s.wrong), hints: count(s.hints) };
+    }
   }
-  const rewarded = d?.rewarded;
-  return { day: typeof d?.day === 'string' ? d.day : '', rewarded: Number.isInteger(rewarded) && rewarded! >= 0 ? rewarded! : 0, kings };
+  const fresh = freshState(typeof d.name === 'string' ? d.name : undefined);
+  return {
+    ...fresh, hazine: d.hazine!, bilgi: d.bilgi!, iyilik: d.iyilik!, buildings,
+    done: STEPS.map((s) => s.id).filter((id) => d.done!.includes(id)),
+    introSeen: d.introSeen === true,
+    sound: d.sound !== false,
+    duel: isObject(d.duel) ? { day: typeof d.duel.day === 'string' ? d.duel.day : '', rewarded: count(d.duel.rewarded) } : fresh.duel,
+    stats,
+    titles: Array.isArray(d.titles) ? d.titles.filter((t): t is string => typeof t === 'string') : [],
+    inbox: Array.isArray(d.inbox)
+      ? d.inbox.filter((n) => isObject(n) && typeof n.text === 'string').map((n) => ({ text: n.text, reward: parseAmounts(n.reward) }))
+      : [],
+    played: typeof d.played === 'string' ? d.played : '',
+  };
 }

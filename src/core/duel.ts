@@ -47,16 +47,25 @@ export function champion(d: Duel): Side | null {
   return d.score[0] === d.score[1] ? null : d.score[0] > d.score[1] ? 0 : 1;
 }
 
-/** Seriyi işler; kazanan şehrin sahibiyse (0) günlük sınır içinde ödül verir. */
-export function settle(s: State, names: [string, string], winner: Side | null, day: string): { next: State; reward: Amounts | null } {
+/** Kervan adı → şu anki ve en uzun galibiyet serisi. Cihazdaki bütün kervanlar için tek liste. */
+export type Kings = Record<string, { now: number; best: number }>;
+
+/** Kazananın serisini uzatır, kaybedeninkini sıfırlar. */
+export function crown(kings: Kings, names: [string, string], winner: Side | null): Kings {
+  if (winner === null) return kings;
+  const next = { ...kings };
+  const won = next[names[winner]] ?? { now: 0, best: 0 };
+  next[names[winner]] = { now: won.now + 1, best: Math.max(won.best, won.now + 1) };
+  const lost = next[names[1 - winner]];
+  if (lost) next[names[1 - winner]] = { ...lost, now: 0 };
+  return next;
+}
+
+/** Kazanan şehrin sahibiyse (0) günlük sınır içinde ödül verir. */
+export function settle(s: State, winner: Side | null, day: string): { next: State; reward: Amounts | null } {
   if (winner === null) return { next: s, reward: null };
-  const kings = { ...s.duel.kings };
-  const won = kings[names[winner]] ?? { now: 0, best: 0 };
-  kings[names[winner]] = { now: won.now + 1, best: Math.max(won.best, won.now + 1) };
-  const lost = kings[names[1 - winner]];
-  if (lost) kings[names[1 - winner]] = { ...lost, now: 0 };
   const today = s.duel.day === day ? s.duel.rewarded : 0;
   const paid = winner === 0 && today < REWARDS_PER_DAY;
-  const next = { ...s, duel: { day, rewarded: today + (paid ? 1 : 0), kings } };
+  const next = { ...s, duel: { day, rewarded: today + (paid ? 1 : 0) } };
   return paid ? { next: add(next, DUEL_REWARD), reward: DUEL_REWARD } : { next, reward: null };
 }
