@@ -25,6 +25,12 @@ describe('sorular', () => {
       expect(questions.some((q) => q.step === id), id).toBe(true);
     }
   });
+  it('her satırın alan sayısı başlıktakiyle aynıdır (metinde ayraç yok)', () => {
+    const lines = decodeCsv(readFileSync('public/icerik/sorular.csv')).replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+    const count = (l: string) => { let n = 1, q = false; for (const c of l) { if (c === '"') q = !q; else if (c === ';' && !q) n++; } return n; };
+    const want = count(lines[0]);
+    for (const [i, l] of lines.entries()) expect(count(l), `satır ${i + 1}: ${l}`).toBe(want);
+  });
   it('virgüllü dosyayı, tırnak içindeki ayracı ve satır sonunu okur', () => {
     const { questions } = parseQuestions('bolum,soru,a,b,c,dogru\r\ntevhit,"Bir, ""iki""\nüç?",x,y,z,b\r\n');
     expect(questions[0]).toMatchObject({ text: 'Bir, "iki"\nüç?', options: ['x', 'y', 'z'], answer: 1, hints: [] });

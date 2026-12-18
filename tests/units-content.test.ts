@@ -56,8 +56,8 @@ describe('3.-5. ünite bulmaca verileri', () => {
     expect(U5.KULLIYE).toHaveLength(6);
     expect(U5.SANATLAR).toHaveLength(6);
   });
-  it('iç içe kutular dıştan içe dört öğe; sayı kilitleri 114 ve 30', () => {
-    expect(U3.IC_DUZEN).toEqual(['KUR’AN-I KERİM', 'CÜZ', 'SURE', 'AYET']);
+  it('iç içe kutular dıştan içe üç öğe (cüz kutu değil); sayı kilitleri 114 ve 30', () => {
+    expect(U3.IC_DUZEN).toEqual(['KUR’AN-I KERİM', 'SURE', 'AYET']);
     expect(U3.IC_DUZEN_LOCKS.map((l) => l.answer)).toEqual([114, 30]);
   });
   it('Hz. Nuh kıssası 5 adım, öğüt kartı parlar', () => {

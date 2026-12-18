@@ -24,7 +24,7 @@ export const IHLAS = {
     ' değildir.',
   ],
   blanks: ['BİR', 'SAMED', 'DOĞURMAMIŞ', 'DENK'],
-  others: ['İKİ', 'MELEK', 'UZAK'],
+  others: ['ÇOK', 'MELEK', 'UZAK'],
 };
 export const IHLAS_HINTS = [
   'Tevhit Mührü’nü hatırla: Allah birdir.',

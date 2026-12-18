@@ -10,7 +10,7 @@ export const UNIT3_INTRO = [
 
 export const REMINDERS3: Partial<Record<StepId, string>> = {
   'kuranevi-insa': 'Kıyıdaki arsa seni bekliyor. Kur’an Evi’ni kuralım.',
-  'ic-duzen': 'Raflardaki kutular karışmış. Ayet, sure ve cüzü yerli yerine koyalım.',
+  'ic-duzen': 'Raflardaki kutular karışmış. Ayet ve sureyi yerli yerine koyalım, sonra cüz kilidini açalım.',
   ozellik: 'Rahlenin üstündeki kartlar doğru mu, yanlış mı? Birlikte ayıralım.',
   'ana-konu': 'Dört kâse Kur’an’ın ana konularını bekliyor.',
   kevser: 'Son görev Kevser Mührü. Kevser suresinin anlamını tamamla.',
@@ -23,20 +23,20 @@ export const BUILT3 = [
 
 export const IC_DUZEN_LESSON = [
   'Kur’an-ı Kerim’in her bir cümlesine ayet denir. Ayetler bir araya gelince sureyi oluşturur.',
-  'Kur’an yirmişer sayfalık bölümlere ayrılır, her bölüme cüz denir.',
-  'Kutuları büyükten küçüğe iç içe yerleştir. Sonra iki sayı kilidini aç.',
+  'Kur’an okurken kolaylık olsun diye yaklaşık 20 sayfalık okuma bölümlerine de ayrılır. Her bölüme cüz denir.',
+  'Kutuları büyükten küçüğe iç içe yerleştir: Kur’an, sure, ayet. Sonra iki sayı kilidini aç.',
 ];
 /** Dıştan içe: en büyük kutu en dışta. */
-export const IC_DUZEN = ['KUR’AN-I KERİM', 'CÜZ', 'SURE', 'AYET'];
+export const IC_DUZEN = ['KUR’AN-I KERİM', 'SURE', 'AYET'];
 export const IC_DUZEN_LOCKS = [
   { question: 'Kur’an-ı Kerim’de kaç sure vardır?', answer: 114 },
   { question: 'Kur’an-ı Kerim kaç cüzdür?', answer: 30 },
 ];
 export const IC_DUZEN_HINTS = [
   'En büyük kutu Kur’an’ın kendisidir, en küçüğü tek bir cümledir.',
-  'Sure sayısı yüzden biraz fazladır: 114. Cüz sayısı ise 30’dur.',
+  'Sure sayısı yüzden biraz fazladır: 114. Cüz, yaklaşık 20 sayfalık okuma bölümüdür ve 30 tanedir.',
 ];
-export const IC_DUZEN_DONE = ['Harika! Kur’an 30 cüz ve 114 sureden oluşur. Her sure ayetlerden meydana gelir.'];
+export const IC_DUZEN_DONE = ['Harika! Kur’an 114 sureden oluşur, her sure ayetlerden meydana gelir. Okurken de 30 cüze ayrılır.'];
 
 export const OZELLIK_LESSON = [
   'Kur’an-ı Kerim, Allah’ın sözüdür. Peygamberimize Cebrail aracılığıyla indirilmiştir.',
@@ -49,8 +49,8 @@ export const OZELLIK_CARDS: { text: string; bin: keyof typeof OZELLIK_BINS }[] =
   { text: 'Arapça olarak indirilmiştir.', bin: 'dogru' },
   { text: 'Yaklaşık 23 yılda indirilmiştir.', bin: 'dogru' },
   { text: 'Allah tarafından korunmuştur.', bin: 'dogru' },
-  { text: 'İlk suresi Fâtiha’dır.', bin: 'dogru' },
-  { text: 'Son suresi Nâs’tır.', bin: 'dogru' },
+  { text: 'Mushafın ilk suresi Fâtiha’dır.', bin: 'dogru' },
+  { text: 'Mushafın son suresi Nâs’tır.', bin: 'dogru' },
   { text: 'Bir günde indirilmiştir.', bin: 'yanlis' },
   { text: 'Bir insan tarafından yazılmıştır.', bin: 'yanlis' },
   { text: 'Yalnızca bir kavme gönderilmiştir.', bin: 'yanlis' },
@@ -83,7 +83,7 @@ export const ANA_KONU_HINTS = [
 export const ANA_KONU_DONE = ['Maşallah! Kur’an bize neye inanacağımızı, nasıl ibadet edeceğimizi ve nasıl davranacağımızı öğretir.'];
 
 export const KEVSER_LESSON = [
-  'Kevser suresi Kur’an’ın en kısa suresidir. Üç ayettir.',
+  'Kevser suresi Kur’an’ın en kısa suresidir. Üç kısa ayettir, kelime sayısı en az olan suredir.',
   'Kevser, çok bol hayır ve iyilik demektir. Anlamındaki boşlukları doldur, mühür açılacak.',
 ];
 /** Diyanet meali (Kevser, 1-3). parts boşluklarla sırayla birleşir. */
@@ -112,14 +112,14 @@ export const UNIT3_OUTRO = [
 export const SUMMARY3: { title: string; points: string[] }[] = [
   {
     title: 'Kur’an’ın iç düzeni',
-    points: ['Kur’an’ın her bir cümlesine ayet, ayetlerden oluşan bölümlere sure denir.', 'Kur’an 114 sure ve 30 cüzden oluşur.'],
+    points: ['Kur’an’ın her bir cümlesine ayet, ayetlerden oluşan bölümlere sure denir. Kur’an 114 suredir.', 'Cüz, yaklaşık 20 sayfalık okuma bölümüdür. Kur’an 30 cüze ayrılır.'],
   },
   {
     title: 'Kur’an’ın özellikleri',
     points: [
       'Kur’an Allah’ın sözüdür; Hz. Muhammed’e Arapça olarak, yaklaşık 23 yılda indirilmiştir.',
       'Bütün insanlığa gönderilmiştir ve Allah tarafından korunmuştur.',
-      'Mushafta ilk sure Fâtiha, son sure Nâs’tır.',
+      'Mushafın ilk suresi Fâtiha, son suresi Nâs’tır.',
     ],
   },
   {
@@ -128,6 +128,6 @@ export const SUMMARY3: { title: string; points: string[] }[] = [
   },
   {
     title: 'Kevser suresi',
-    points: ['Kur’an’ın en kısa suresidir, üç ayettir.', 'Allah’ın verdiği bol nimete namaz kılarak ve kurban keserek şükrederiz.'],
+    points: ['Kur’an’ın en kısa suresidir. Üç kısa ayettir, kelime sayısı en azdır.', 'Allah’ın verdiği bol nimete namaz kılarak ve kurban keserek şükrederiz.'],
   },
 ];

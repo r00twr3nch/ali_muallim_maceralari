@@ -108,23 +108,23 @@ export const ULULAZM_HINTS = [
 export const ULULAZM_DONE = ['Fenerin beş ışığı yandı! Hz. Nuh, Hz. İbrahim, Hz. Musa, Hz. İsa ve Hz. Muhammed ülülazm peygamberlerdir.'];
 
 export const KUREYS_LESSON = [
-  'Kureyş, Peygamberimizin kabilesidir. Mekke’de yaşar, kışın ve yazın ticaret yolculuğuna çıkarlardı.',
+  'Kureyş, Peygamberimizin kabilesidir. Mekke’de yaşarlardı ve kışın, yazın ticaret yolculuğuna çıkarlardı.',
   'Anlamındaki boşlukları doldur, mühür açılacak.',
 ];
 /** Diyanet meali (Kureyş, 1-4). parts boşluklarla sırayla birleşir. */
 export const KUREYS = {
   parts: [
     'Kureyş’e kolaylaştırıldığı, kış ve ',
-    ' yolculuklarını onlara kolaylaştırıldığı için, onlar da bu evin ',
+    ' yolculukları onlara kolaylaştırıldığı için, onlar da bu evin (Kâbe’nin) ',
     ' kulluk etsinler. O Rab ki, onları açlıktan kurtarıp ',
-    ' ve her türlü korkudan emin kılandır.',
+    ' ve her türlü korkudan emin kıldı.',
   ],
-  blanks: ['YAZ', 'RABBİNE', 'DOYURAN'],
-  others: ['BAHAR', 'GÜNEŞE', 'UYUTAN'],
+  blanks: ['YAZ', 'RABBİNE', 'DOYURDU'],
+  others: ['BAHAR', 'GÜNEŞE', 'UYUTTU'],
 };
 export const KUREYS_HINTS = [
   'Kış yolculuğunun karşılığı hangi mevsimdir?',
-  '“Bu ev” Kâbe’dir; kulluk yalnızca onun Rabbine yapılır. Açlığın karşıtı doymaktır.',
+  '“Bu ev” Kâbe’dir. Kulluk yalnızca onun Rabbine yapılır. Açlığın karşıtı doymaktır.',
 ];
 export const KUREYS_DONE = ['Kureyş Mührü açıldı! Bize verilen güven ve bolluk için Allah’a şükrederiz.'];
 
