@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARAVANS, MAX_KERVAN, addKervan, freeNames, freshFile, parseSaveFile, removeKervan, resetKervan, useKervan } from '../src/core/save';
+import { CARAVANS, MAX_KERVAN, addKervan, freeNames, freshFile, parseSaveFile, removeKervan, renameKervan, resetKervan, useKervan } from '../src/core/save';
 import { freshState } from '../src/core/state';
 
 const v1 = { v: 1, hazine: 900, bilgi: 40, iyilik: 7, buildings: { rasathane: 5 }, done: ['insa', 'yorunge'], introSeen: true, sound: false,
@@ -71,5 +71,20 @@ describe('kervanlar', () => {
     let f = freshFile();
     f = { ...f, kervanlar: [{ ...f.kervanlar[0], hazine: 5000, done: ['insa'] }] };
     expect(resetKervan(f, 'Yıldız Kervanı').kervanlar[0]).toEqual(freshState('Yıldız Kervanı'));
+  });
+});
+
+describe('renameKervan', () => {
+  it('listedeki boş bir ada geçirir, görevlerdeki adı da değiştirir', () => {
+    const f = { ...addKervan(freshFile(), 'Lale Kervanı')!, gorevler: [{ id: 'g', text: 'Kitap oku', reward: {}, to: ['Lale Kervanı'], done: false }] };
+    const next = renameKervan(f, 'Lale Kervanı', 'Turna Kervanı');
+    expect(next.kervanlar.map((k) => k.name)).toEqual(['Yıldız Kervanı', 'Turna Kervanı']);
+    expect(next.gorevler[0].to).toEqual(['Turna Kervanı']);
+  });
+
+  it('dolu ya da listede olmayan ada geçirmez', () => {
+    const f = addKervan(freshFile(), 'Lale Kervanı')!;
+    expect(renameKervan(f, 'Lale Kervanı', 'Yıldız Kervanı')).toBe(f);
+    expect(renameKervan(f, 'Lale Kervanı', 'Ayşe')).toBe(f);
   });
 });

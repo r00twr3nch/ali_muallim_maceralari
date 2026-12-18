@@ -10,6 +10,7 @@ import { store } from '../core/store';
 import { picture } from '../world/portrait';
 import { button, h, icon, panel, svg, ui } from './dom';
 import { kervanMenu, level as levelOf } from './kervan';
+import { activities, admin, teacher } from './school';
 
 const IYILIK_FULL = 500;
 
@@ -34,11 +35,6 @@ export function toast(title: string, reward: Amounts = {}): void {
   t.setAttribute('role', 'status');
   ui().append(t);
   setTimeout(() => t.remove(), 3200);
-}
-
-function soon(title: string, text: string): void {
-  const p = panel(title);
-  p.body.append(h('div', 'soon', icon('kilit'), h('strong', '', 'Yakında'), h('p', '', text)));
 }
 
 function summary(): void {
@@ -136,10 +132,10 @@ export function createHud(actions: HudActions): { el: HTMLElement; refresh(): vo
   const tab = (name: IconName, label: string, act: () => void) =>
     button('tab', act, icon(name), h('span', '', label));
   const tabs = h('nav', 'tabs',
-    tab('ogretmen', 'Öğretmen', () => soon('Öğretmen', 'Öğretmenler buradan görev ve puan ekleyebilecek.')),
-    tab('yonetici', 'Yönetici', () => soon('Okul Yöneticisi', 'Okul yöneticileri buradan sınıflara görev ve puan verebilecek.')),
+    tab('ogretmen', 'Öğretmen', () => void teacher()),
+    tab('yonetici', 'Yönetici', () => void admin()),
     tab('ozet', 'Konu Özeti', summary),
-    tab('etkinlik', 'Etkinlik', () => soon('Etkinlik', 'Sınıfça yapılan etkinlikler burada olacak.')),
+    tab('etkinlik', 'Etkinlik', activities),
     tab('duello', 'Düello', () => actions.duel()));
   tabs.setAttribute('aria-label', 'Üst menü');
 

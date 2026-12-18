@@ -423,3 +423,40 @@ button.profile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2
 .blank.filled { border-bottom-style: solid; border-color: var(--green); background: #cdeeda; color: #0f4a34; }
 .fill-text.solved { box-shadow: 0 0 0 4px var(--gold); }
 @media (max-width: 420px) { .keypad { grid-template-columns: repeat(5, 1fr); } .bins { grid-template-columns: 1fr; } .bin { min-height: 100px; } }
+
+/* Öğretmen ve yönetici panelleri */
+.school .panel-body { align-items: stretch; }
+.admin-part { display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 2px solid var(--sand); }
+.admin-part:last-child { border-bottom: 0; }
+.admin-part h3 { font-size: 20px; color: var(--turq); }
+.admin-part > .btn { justify-self: start; }
+.school input[type='text'], .school input[type='number'], .school select { min-height: 46px; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font: 600 16px var(--body); color: var(--ink); user-select: text; -webkit-user-select: text; }
+.school input[type='number'] { width: 110px; }
+.school input:focus-visible, .school select:focus-visible { outline: 3px solid var(--turq); outline-offset: 1px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.check { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: #fff; border: 2px solid var(--line); font-size: 15px; cursor: pointer; }
+.check.all { background: var(--sand); }
+.check input { width: 20px; height: 20px; accent-color: var(--green); }
+.table-wrap { overflow-x: auto; border-radius: 14px; border: 2px solid var(--line); }
+.class-table { width: 100%; border-collapse: collapse; font-size: 15px; background: #fff; }
+.class-table th, .class-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--sand); white-space: nowrap; }
+.class-table thead th { background: var(--sand); font: 700 14px var(--display); }
+.class-table tr.active th { color: var(--green); }
+.class-table td.hard { white-space: normal; min-width: 160px; color: var(--clay); }
+.acts { display: flex; gap: 4px; }
+.mini { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 10px; background: var(--sand); font: 700 14px var(--display); color: var(--ink); }
+.mini .svg { width: 16px; height: 16px; }
+.mini.danger { background: #f7d6ca; color: var(--clay); }
+.mini.ok { background: #cdeeda; color: #0f4a34; }
+.open-tasks, .clean-list, .title-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.open-tasks li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #e4f3f1; }
+.open-tasks span { display: grid; }
+.open-tasks small { color: var(--ink-soft); }
+.clean-list li { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 12px; background: #fff; }
+.clean-list li span { flex: 1; }
+.clean-list li.won { background: #cdeeda; }
+.clean-list .svg { width: 20px; height: 20px; color: var(--green); }
+.title-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.title-list .badge { padding: 2px 10px; border-radius: 10px; background: var(--gold); font: 700 13px var(--display); }
+.pin { display: grid; gap: 14px; justify-items: center; }

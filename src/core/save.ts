@@ -117,3 +117,16 @@ export function removeKervan(f: Save, name: string): Save {
 export function resetKervan(f: Save, name: string): Save {
   return { ...f, kervanlar: f.kervanlar.map((k) => (k.name === name ? freshState(name) : k)) };
 }
+
+/** Adı listedeki boş bir adla değiştirir; düello kralları ve görevler de yeni adı alır. */
+export function renameKervan(f: Save, from: string, to: string): Save {
+  if (!freeNames(f).includes(to) || !f.kervanlar.some((k) => k.name === from)) return f;
+  const swap = (n: string) => (n === from ? to : n);
+  const kings = Object.fromEntries(Object.entries(f.kings).map(([n, k]) => [swap(n), k]));
+  return {
+    ...f,
+    kings,
+    kervanlar: f.kervanlar.map((k) => (k.name === from ? { ...k, name: to } : k)),
+    gorevler: f.gorevler.map((t) => ({ ...t, to: t.to.map(swap) })),
+  };
+}

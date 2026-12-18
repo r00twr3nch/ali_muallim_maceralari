@@ -88,7 +88,7 @@ function choose(): Promise<Setup | null> {
   return p.closed.then((ok) => (ok ? { ...s, names: [s.names[0], s.robot ? ROBOT : s.names[1]] } : null));
 }
 
-function kings(): HTMLElement | null {
+export function kings(): HTMLElement | null {
   const list = Object.entries(store.file.kings).filter(([, k]) => k.best > 0).sort((a, b) => b[1].best - a[1].best).slice(0, 5);
   if (!list.length) return null;
   return h('section', 'kings', h('h3', '', 'Düello Kralları'), h('ol', '', ...list.map(([name, k]) =>
