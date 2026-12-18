@@ -5,7 +5,7 @@
 - **İnternetten düello:** Okul hesapları, Firebase projesi ve KVKK kararı gerekir. Ayrıntı: [DUELLO.md](DUELLO.md).
 - **Düello teknik notunun sonu:** Ekran görüntüsünde kesilmiş.
 - **Teslimat planı:** 1.-4. haftadan sonrası kesilmiş.
-- **Konu Özeti ve Etkinlik butonları:** İçerikleri tanımlı değil.
+- **Etkinlik butonu:** Dokümanda içeriği yok; şimdilik öğretmen görevleri, temizlik tablosu, unvanlar ve Düello Kralları gösteriliyor.
 
 ## İçerik hataları (bir din kültürü öğretmeni onaylamalı)
 
@@ -37,3 +37,16 @@
 - 4-6-3 şifresi için taşların numara sırası ve diğer isimler (Rahmân, Hâlık, Basîr) oyun için seçildi.
 - **Zanaat Atölyesi'ne ulaşmak yavaş:** 200 Bilgi ister, ünite 100 Bilgi kazandırır. Kalanı saatlik üretimle birikir.
 - **Ali Muallim'in sesi:** Yapay zekâ ile üretildi, gerçek bir kişinin sesi değildir. Telaffuzu, özellikle ayet adlarını ve Esma-i Hüsna'yı, bir öğretmen dinleyip onaylamalı.
+
+## 2. Ünite ve panellerde verilen kararlar (onay bekliyor)
+
+- **Ulu Cami:** 600 Hazine, saatte 10 İyilik ve 5 Bilgi üretir. Görev ödülleri: şartlar 100 Bilgi, abdest 150 Hazine, teyemmüm 100 İyilik, cemaat 150 Hazine, hutbe 100 Bilgi, saf 150 İyilik, Tahiyyat 1000 Hazine. Dokümanda bu sayılar yok.
+- **Teyemmüm:** Boşluğa "BOZULUR" sözcüğü konuyor ("Su bulununca teyemmüm bozulur").
+- **Cemaat safı:** "Filtreleme" görevi, kartları "safta yapılır / yapılmaz" diye ayırma olarak yorumlandı.
+- **Tahiyyat:** Boşluklar yazılarak değil sözcük kartlarıyla dolduruluyor (akıllı tahtada klavye yok). Meal Diyanet mealinden kısaltıldı.
+- **Şartlar ve abdest:** Altı şartın tanımları, abdestin dokuz adımının sırası ve dört farzın seçimi, bütün yeni sorular ve 10 yeni düello sorusu.
+- **Cemaat hadisi:** "Yirmi yedi derece" (Buhârî, Ezân, 30). Kaynak gösterimi kontrol edilmeli.
+- **2. Ünite sesleri:** Ali Muallim'in 2. Ünite cümleleri yalnızca yazıyla görünüyor.
+- **Kervan adları:** Çocukların gerçek adı yazılmasın diye yalnızca 12 hazır addan seçiliyor.
+- **Temizlik:** Günde bir puan; 85 ve üstü her kervana puan × 10 Hazine ve "Temizlik Muhafızı" unvanı.
+- **Paneller cihaz içinde:** Öğretmen başka tahtadaki kervanları göremez. Okul çapında kullanım için internet ve hesaplar gerekir (bkz. düello).

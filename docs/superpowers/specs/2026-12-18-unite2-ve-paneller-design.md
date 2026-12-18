@@ -1,6 +1,6 @@
 # 2. Ünite, çoklu kervan, öğretmen ve yönetici paneli
 
-**Durum:** Taslak, onay bekliyor (2026-12-18)
+**Durum:** Onaylandı ve yapıldı (2026-12-18)
 
 ## Amaç
 Oyun okulda akıllı tahtada denenebilsin: sınıftaki gruplar kendi kervanlarıyla 2. Ünite'yi (Namaz
