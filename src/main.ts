@@ -5,6 +5,7 @@ import { store } from './core/store';
 import { GameFlow } from './game';
 import './style.css';
 import { button, h, ui } from './ui/dom';
+import { chooseKervan } from './ui/kervan';
 import { Engine } from './world/engine';
 
 async function questionsOrRetry(): Promise<Question[]> {
@@ -38,15 +39,24 @@ async function main(): Promise<void> {
   const [questions] = await Promise.all([questionsOrRetry(), font]);
   const engine = openEngine();
   if (!engine) return;
-  const flow = new GameFlow(engine, questions);
-  if (import.meta.env.DEV) Object.assign(window, { oyun: { engine, flow } }); // Tarayıcı konsolundan inceleme için
+  let flow = new GameFlow(engine, questions);
+  const expose = () => import.meta.env.DEV && Object.assign(window, { oyun: { engine, flow } }); // Tarayıcı konsolundan inceleme için
+  expose();
   const title = h('div', 'title',
     h('h1', '', h('span', '', 'Ali Muallim'), 'Bilgelik Şehri'),
     h('div', 'title-foot', h('p', '', 'Şehrini kur, gökyüzünün sırlarını çöz.'),
-      button('btn gold big', () => {
+      button('btn gold big', async () => {
         title.remove();
+        const before = store.state;
+        await chooseKervan();
+        // Başka kervan seçildiyse onun şehri kurulur.
+        if (store.state !== before) {
+          flow.dispose();
+          flow = new GameFlow(engine, questions);
+          expose();
+        }
         void flow.start();
-      }, store.state.introSeen ? 'Devam et' : 'Oyuna başla')));
+      }, store.state.introSeen || store.file.kervanlar.length > 1 ? 'Devam et' : 'Oyuna başla')));
   document.getElementById('loading')?.remove();
   ui().append(title);
 }

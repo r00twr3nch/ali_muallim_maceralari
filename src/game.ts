@@ -5,7 +5,8 @@ import {
 } from './content/story';
 import { REMINDERS2 } from './content/unit2';
 import type { Question } from './core/questions';
-import { BUILDINGS, STEPS, build, collect, completeStep, currentStep, type Amounts, type BuildingId, type StepId } from './core/state';
+import { readInbox } from './core/school';
+import { BUILDINGS, STEPS, build, collect, completeStep, currentStep, recordAnswer, type Amounts, type BuildingId, type StepId } from './core/state';
 import { store } from './core/store';
 import { CityScene, type CityTarget } from './scenes/CityScene';
 import { OrbitScene, PLANETS } from './scenes/OrbitScene';
@@ -13,7 +14,7 @@ import { SKY_TARGETS, TelescopeScene } from './scenes/TelescopeScene';
 import { DuelScene } from './scenes/DuelScene';
 import { duel } from './ui/arena';
 import { say } from './ui/dialog';
-import { button, h, icon, ui, wait } from './ui/dom';
+import { button, h, icon, setRecorder, ui, wait } from './ui/dom';
 import { buildPanel, createHud, toast } from './ui/hud';
 import { anagram, cipher, cracks, esma, quiz, tevhit } from './ui/puzzles';
 import type { Engine, Stage } from './world/engine';
@@ -35,17 +36,31 @@ export class GameFlow {
     engine.show(this.city);
   }
 
+  /** Başka kervana geçerken bu akışı kapatır. */
+  dispose(): void {
+    this.city.dispose();
+    this.hud.dispose();
+  }
+
   async start(): Promise<void> {
     sound.unlock();
     sound.music('sehir');
     ui().append(this.hud.el);
     await this.run(async () => {
       await this.city.arrive();
-      if (store.state.introSeen) return;
-      await this.city.meetAli();
-      await say(INTRO);
-      store.set({ ...store.state, introSeen: true });
-      this.city.focusTarget();
+      const { state, notices } = readInbox(store.state);
+      store.set({ ...state, played: new Date().toLocaleDateString('sv') });
+      if (!store.state.introSeen) {
+        await this.city.meetAli();
+        await say(INTRO);
+        store.set({ ...store.state, introSeen: true });
+      }
+      // Öğretmenin ya da yöneticinin, bu kervan yokken verdiği ödüller.
+      for (const n of notices) {
+        toast(n.text, n.reward);
+        await say([n.text]);
+      }
+      if (!store.state.introSeen || notices.length) this.city.focusTarget();
     });
   }
 
@@ -117,7 +132,18 @@ export class GameFlow {
     const step = currentStep(store.state);
     if (step === 'insa') buildPanel({ build: (id) => this.build(id) }, 'rasathane');
     else if (step === null) void this.run(() => say(ALL_DONE));
-    else void this.run(() => this.play(step));
+    else void this.run(async () => {
+      // Cevaplar, o an oynanan görevin istatistiğine yazılır (öğretmen tablosu için).
+      setRecorder((right, hint) => {
+        const now = currentStep(store.state);
+        if (now) store.set(recordAnswer(store.state, now, { right, hint }));
+      });
+      try {
+        await this.play(step);
+      } finally {
+        setRecorder(null);
+      }
+    });
   }
 
   private async play(step: StepId): Promise<void> {

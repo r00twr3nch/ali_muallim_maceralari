@@ -34,6 +34,7 @@ export class CityScene implements Stage {
   private fx = new Particles();
   private signs = new THREE.Group();
   private labels = new Map<PlaceId, THREE.Sprite>();
+  private off = new AbortController();
   private spots = new Map<PlaceId, THREE.Group>();
   private bubbles = new Map<BuildingId, { group: THREE.Group; kind: Resource }>();
   private proxies: THREE.Mesh[] = [];
@@ -292,18 +293,25 @@ export class CityScene implements Stage {
       const bubble = [...this.bubbles.values()].map((b) => b.group.userData.hit as THREE.Mesh);
       return (ray.intersectObjects(bubble, false)[0] ?? ray.intersectObjects(this.proxies, false)[0])?.object;
     };
+    const { signal } = this.off;
     el.addEventListener('pointerdown', (e) => {
       down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
-    });
+    }, { signal });
     el.addEventListener('pointerup', (e) => {
       if (!down || !this.controls.enabled || this.flying || e.pointerId !== down.id || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) return;
       const target = hit(e)?.userData.target as CityTarget | undefined;
       if (target && !((target === 'kapi' || target === 'arena') && !clear()) && !(target === 'cami' && !opened())) this.onSelect(target);
-    });
+    }, { signal });
     el.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || e.buttons || !this.controls.enabled) return;
       el.style.cursor = hit(e) ? 'pointer' : 'grab';
-    });
+    }, { signal });
+  }
+
+  /** Başka kervanın şehri kurulurken bu şehrin dinleyicilerini kapatır. */
+  dispose(): void {
+    this.off.abort();
+    this.controls.dispose();
   }
 
   /** Düğmeyle haritayı çevirir. */

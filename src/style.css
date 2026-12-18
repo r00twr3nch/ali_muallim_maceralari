@@ -361,3 +361,22 @@ p { margin: 0; }
   .toast { animation: none; }
 }
 h2:focus { outline: none; box-shadow: none; }
+
+/* Kervanlar */
+button.profile { border: 0; font: inherit; text-align: left; cursor: pointer; position: relative; }
+button.profile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.profile .badge { position: absolute; left: 50px; bottom: -9px; padding: 1px 8px; border-radius: 9px; background: var(--gold); color: var(--ink); font: 700 11px/1.5 var(--display); white-space: nowrap; }
+.kervan-list { display: grid; gap: 8px; align-self: stretch; }
+.kervan-card { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 18px; border: 3px solid var(--line); background: #fff; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.kervan-card:hover { border-color: var(--turq); }
+.kervan-card .avatar { width: 52px; height: 52px; border-radius: 14px; overflow: hidden; flex: none; }
+.kervan-text { flex: 1; display: grid; }
+.kervan-text strong { font: 700 20px/1.2 var(--display); }
+.kervan-text small { color: var(--ink-soft); font-size: 15px; }
+.kervan-go { padding: 6px 16px; border-radius: 12px; background: var(--gold); font: 700 17px var(--display); }
+.new-kervan { align-self: stretch; display: grid; gap: 8px; border-top: 2px solid var(--sand); padding-top: 12px; }
+.name-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.unit-head { align-self: stretch; font-size: 19px; color: var(--turq); margin-top: 6px; }
+.topic h4 { font-size: 19px; color: var(--ink); margin-bottom: 4px; }
+.tasks li.teacher { background: #e4f3f1; }
+.owned.locked { color: var(--ink-soft); }

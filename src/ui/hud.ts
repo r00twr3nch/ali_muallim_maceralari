@@ -1,12 +1,15 @@
 import { CHILD, type IconName } from '../art/svg';
 import { sound } from '../audio/sound';
 import { SUMMARY } from '../content/story';
+import { SUMMARY2 } from '../content/unit2';
 import {
-  BUILDINGS, BUILDING_IDS, RESOURCES, RESOURCE_NAMES, STEPS, canAfford, currentStep, type Amounts, type BuildingId,
+  BUILDINGS, BUILDING_IDS, RESOURCES, RESOURCE_NAMES, STEPS, UNIT_NAMES, canAfford, canBuild, currentStep, unitDone, unitSteps,
+  type Amounts, type BuildingId,
 } from '../core/state';
 import { store } from '../core/store';
 import { picture } from '../world/portrait';
 import { button, h, icon, panel, svg, ui } from './dom';
+import { kervanMenu, level as levelOf } from './kervan';
 
 const IYILIK_FULL = 500;
 
@@ -39,32 +42,48 @@ function soon(title: string, text: string): void {
 }
 
 function summary(): void {
-  const p = panel('Konu Özeti: Allah İnancı', 'wide');
-  for (const s of SUMMARY) {
-    p.body.append(h('section', 'topic', h('h3', '', s.title), h('ul', '', ...s.points.map((x) => h('li', '', x)))));
+  const p = panel('Konu Özeti', 'wide');
+  for (const [unit, topics] of [[1, SUMMARY], [2, SUMMARY2]] as const) {
+    p.body.append(h('h3', 'unit-head', UNIT_NAMES[unit]));
+    for (const s of topics) {
+      p.body.append(h('section', 'topic', h('h4', '', s.title), h('ul', '', ...s.points.map((x) => h('li', '', x)))));
+    }
   }
 }
 
 function journal(): void {
   const p = panel('Görev Defteri');
   const now = currentStep(store.state);
-  const list = h('ol', 'tasks');
-  for (const s of STEPS) {
-    const done = store.state.done.includes(s.id);
-    const li = h('li', done ? 'done' : s.id === now ? 'now' : '',
-      h('span', 'task-mark', done ? icon('tamam') : null), h('span', 'task-title', s.title), amounts(s.reward));
-    if (done) li.querySelector('.task-title')!.append(h('span', 'sr', ' (tamamlandı)'));
-    list.append(li);
+  const mine = store.file.gorevler.filter((t) => !t.done && t.to.includes(store.state.name));
+  if (mine.length) {
+    p.body.append(h('h3', 'unit-head', 'Öğretmen görevleri'), h('ol', 'tasks', ...mine.map((t) =>
+      h('li', 'teacher', h('span', 'task-mark', icon('ogretmen')), h('span', 'task-title', t.text), amounts(t.reward)))),
+    h('p', 'note', 'Görevi yaptığında öğretmenine söyle. O onaylayınca ödülün gelir.'));
   }
-  p.body.append(list);
+  for (const unit of [1, 2] as const) {
+    if (unit === 2 && !unitDone(store.state, 1)) continue;
+    const list = h('ol', 'tasks');
+    for (const s of STEPS.filter((x) => x.unit === unit)) {
+      const done = store.state.done.includes(s.id);
+      const li = h('li', done ? 'done' : s.id === now ? 'now' : '',
+        h('span', 'task-mark', done ? icon('tamam') : null), h('span', 'task-title', s.title), amounts(s.reward));
+      if (done) li.querySelector('.task-title')!.append(h('span', 'sr', ' (tamamlandı)'));
+      list.append(li);
+    }
+    p.body.append(h('h3', 'unit-head', UNIT_NAMES[unit]), list);
+  }
 }
 
 function map(): void {
   const p = panel('Harita');
-  const finished = currentStep(store.state) === null;
+  const state = (u: 1 | 2) => {
+    const done = unitSteps(u).filter((id) => store.state.done.includes(id)).length;
+    return done === unitSteps(u).length ? 'Tamamlandı' : `${done} / ${unitSteps(u).length} görev`;
+  };
+  const open2 = unitDone(store.state, 1);
   const units: [string, string, boolean][] = [
-    ['1. Ünite: Allah İnancı', finished ? 'Tamamlandı' : `${store.state.done.length} / ${STEPS.length} görev`, true],
-    ['2. Ünite: Namaz İbadeti', 'Yakında', false],
+    [UNIT_NAMES[1], state(1), true],
+    [UNIT_NAMES[2], open2 ? state(2) : '1. Ünite’yi bitirince açılır', open2],
     ['3. Ünite: Adap ve Nezaket', 'Yakında', false],
   ];
   p.body.append(h('ol', 'units', ...units.map(([name, note, open]) =>
@@ -81,6 +100,7 @@ export function buildPanel(actions: ShopActions, only?: BuildingId): void {
     const ok = canAfford(store.state, b.cost);
     let action: HTMLElement;
     if (built) action = h('p', 'owned', icon('tamam'), 'Kuruldu');
+    else if (!canBuild(store.state, id)) action = h('p', 'owned locked', icon('kilit'), '1. Ünite’yi bitirince açılır');
     else {
       const go = button('btn gold', () => {
         p.close(true);
@@ -95,7 +115,7 @@ export function buildPanel(actions: ShopActions, only?: BuildingId): void {
   p.body.append(grid);
 }
 
-export function createHud(actions: HudActions): { el: HTMLElement; refresh(): void } {
+export function createHud(actions: HudActions): { el: HTMLElement; refresh(): void; dispose(): void } {
   const counters = RESOURCES.map((r) => {
     const value = h('b', '', '0');
     const el = h('div', `counter ${r}`, icon(r), value, h('span', 'sr', RESOURCE_NAMES[r]));
@@ -107,8 +127,11 @@ export function createHud(actions: HudActions): { el: HTMLElement; refresh(): vo
   const soundButton = button('icon-button', () => {
     store.set({ ...store.state, sound: !store.state.sound });
   });
-  const profile = h('div', 'profile', svg(CHILD, 'avatar'),
-    h('div', '', h('span', 'profile-top', level, h('small', '', '5. Sınıf')), h('div', 'bar', bar)));
+  const who = h('small');
+  const badge = h('span', 'badge');
+  const profile = button('profile', kervanMenu, svg(CHILD, 'avatar'),
+    h('div', '', h('span', 'profile-top', level, who), h('div', 'bar', bar)), badge);
+  profile.setAttribute('aria-label', 'Kervanlar');
 
   const tab = (name: IconName, label: string, act: () => void) =>
     button('tab', act, icon(name), h('span', '', label));
@@ -152,16 +175,21 @@ export function createHud(actions: HudActions): { el: HTMLElement; refresh(): vo
       c.value.textContent = s[c.r].toLocaleString('tr');
     }
     el.style.setProperty('--iyilik', `${100 - Math.min(100, (s.iyilik / IYILIK_FULL) * 100)}%`);
-    level.textContent = `Seviye ${1 + Math.floor(s.done.length / 2)}`;
-    bar.style.width = `${(s.done.length / STEPS.length) * 100}%`;
+    level.textContent = `Seviye ${levelOf(s)}`;
+    who.textContent = s.name;
+    badge.textContent = s.titles[0] ?? '';
+    badge.hidden = !s.titles.length;
+    // Çubuk, oynanan ünitenin ilerlemesini gösterir.
+    const unit = unitDone(s, 1) ? 2 : 1;
+    bar.style.width = `${(unitSteps(unit).filter((id) => s.done.includes(id)).length / unitSteps(unit).length) * 100}%`;
     const step = STEPS.find((x) => x.id === currentStep(s));
     taskLabel.textContent = step ? 'Sıradaki görev' : 'Tebrikler!';
-    taskTitle.textContent = step?.title ?? '1. Ünite tamamlandı';
+    taskTitle.textContent = step?.title ?? 'İki ünite de tamamlandı';
     soundButton.replaceChildren(icon(s.sound ? 'sesAcik' : 'sesKapali'));
     soundButton.setAttribute('aria-label', s.sound ? 'Sesi kapat' : 'Sesi aç');
     sound.setEnabled(s.sound);
   };
-  store.subscribe(refresh);
+  const stop = store.subscribe(refresh);
   refresh();
-  return { el, refresh };
+  return { el, refresh, dispose: () => { stop(); el.remove(); } };
 }

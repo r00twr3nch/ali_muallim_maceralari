@@ -39,8 +39,9 @@ class Store {
     this.listeners.forEach((l) => l(this.state, before));
   }
 
-  subscribe(l: Listener): void {
+  subscribe(l: Listener): () => void {
     this.listeners.add(l);
+    return () => this.listeners.delete(l);
   }
 }
 

@@ -65,6 +65,10 @@ export function panel(title: string, cls = ''): Panel {
   return { el, body, closed, close };
 }
 
+/** Oynanan görevin cevaplarını kaydeden fonksiyon; görev dışında null. */
+let recorder: ((right: boolean, hint: boolean) => void) | null = null;
+export const setRecorder = (r: typeof recorder) => (recorder = r);
+
 /** Bulmacalarda hata sayar; iki hatadan sonra ipucu gösterir. */
 export class Attempt {
   readonly el = h('p', 'feedback');
@@ -84,12 +88,14 @@ export class Attempt {
     const hint = hintFor(this.mistakes, (performance.now() - this.start) / 1000, this.hints);
     this.el.className = hint ? 'feedback hint' : 'feedback';
     this.el.textContent = hint ? `Ali Muallim’den ipucu: ${hint}` : 'Olmadı, bir daha dene.';
+    recorder?.(false, hint !== null);
   }
 
   ok(text: string): void {
     sound.good();
     this.el.className = 'feedback ok';
     this.el.textContent = text;
+    recorder?.(true, false);
   }
 }
 

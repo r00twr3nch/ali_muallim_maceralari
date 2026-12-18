@@ -18,7 +18,7 @@ interface Setup {
   robot: boolean;
   rounds: 3 | 5;
 }
-let last: Setup = { names: [CARAVANS[0], CARAVANS[1]], robot: true, rounds: 3 };
+let last: Setup = { names: ['', CARAVANS[1]], robot: true, rounds: 3 };
 
 export async function duel(scene: DuelScene, pool: Question[], exit: Promise<false>): Promise<void> {
   let deck: Question[] = [];
@@ -36,7 +36,8 @@ export async function duel(scene: DuelScene, pool: Question[], exit: Promise<fal
 
 function choose(): Promise<Setup | null> {
   const p = panel('Bilgelik Arenası', 'wide');
-  const s: Setup = { ...last, names: [...last.names] };
+  // Soldaki taraf her zaman oynayan kervandır.
+  const s: Setup = { ...last, names: [store.state.name, last.names[1] === store.state.name ? CARAVANS.find((n) => n !== store.state.name)! : last.names[1]] };
   const pick = (side: Side, label: string) => {
     const name = h('strong');
     const step = (d: number) => () => {
@@ -69,7 +70,7 @@ function choose(): Promise<Setup | null> {
     ['3 tur', '', () => s.rounds === 3, () => (s.rounds = 3)],
     ['5 tur', '', () => s.rounds === 5, () => (s.rounds = 5)],
   ]);
-  const me = pick(0, 'Senin kervanın');
+  const me = { el: h('div', 'caravan side-0', h('small', '', 'Senin kervanın'), h('div', 'caravan-row', h('strong', '', s.names[0]))), name: h('strong') };
   const you = pick(1, 'Rakibin kervanı');
   const draw = () => {
     mode.draw();
