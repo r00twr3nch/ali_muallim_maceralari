@@ -10,7 +10,7 @@ değiştirilmedi; [ACIK_KONULAR.md](ACIK_KONULAR.md) dosyasında listelendi.
 | Tür | Şehir kurma + eğitici mini oyunlar |
 | Teknoloji | Web. İlk taslaktaki Unity (C#) kararından vazgeçildi. |
 | Platform | Web tarayıcısı: telefon, tablet, bilgisayar, akıllı tahta |
-| İlk sürüm kapsamı | 5. sınıf Din Kültürü ve Ahlak Bilgisi, 1. ve 2. ünite |
+| İlk sürüm kapsamı | 5. sınıf Din Kültürü ve Ahlak Bilgisi, 1.-5. ünite (3.-5. üniteler MEB programına göre eklendi) |
 | Bütçe modeli | Yapay zekâ destekli düşük bütçeli üretim (~70.000 TL) |
 
 ### Oyun döngüsü
@@ -100,6 +100,8 @@ değiştirilmedi; [ACIK_KONULAR.md](ACIK_KONULAR.md) dosyasında listelendi.
 - Tüm görevler bitince dikey altın ışık hüzmesi (Miraç ışığı) oynar.
 - +1000 Hazine yazılır, Ali Muallim'in kapanış sesi çalar.
 - 3. Ünite (Adap ve Nezaket) haritada "Yakında" olarak kilitli görünür.
+
+> **Not (2026-12-18):** "3. Ünite: Adap ve Nezaket" geçersiz kaldı. Proje sahibi "MEB programı olsun" dedi; 3.-5. üniteler MEB 5. sınıf programındaki Kur’an-ı Kerim, Peygamber Kıssaları ve Mimarimizde Dinî Motifler üniteleridir. Ayrıntı: [3.-5. Üniteler tasarımı](superpowers/specs/2026-12-18-unite3-5-design.md).
 
 ## 7. Yazılım mimarisi
 

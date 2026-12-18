@@ -1,6 +1,6 @@
 # 3., 4. ve 5. Üniteler: Tasarım
 
-**Durum:** Taslak, onay bekliyor (2026-12-18)
+**Durum:** Uygulandı (2026-12-18, `unite3-5` dalı); metinler öğretmen onayı bekliyor, bkz. [ACIK_KONULAR.md](../../ACIK_KONULAR.md)
 
 ## Amaç
 

@@ -57,3 +57,21 @@
 - **İhlas hatırlatması:** Görev eski kapıda oynandığı için "Eski kapının üstünde bir levha daha var. İhlas suresinin anlamını tamamlayalım."
 - **Görev Defteri:** "İsteğe bağlı" bölümünün notu: "Bu görevler sonradan eklendi. İstersen oyna, ödülünü al." Kilitli ünite ve binalarda "Önceki üniteyi bitirince açılır".
 - **Bulmaca başlıkları:** Sure Kilidi, Cüz Kilidi, Doğru mu yanlış mı?, Hz. Nuh’un Gemisi ("Parlayan kartlar kıssanın öğüdünü taşır: sabır ve sebat."), Fenerin Beş Işığı, Cami Örnekleri vb.
+
+## 3.-5. Ünite ve eklenen parçalar: içerik (onay bekliyor)
+
+- **Kapsam:** 3. Ünite (Kur’an-ı Kerim, Kur’an Evi), 4. Ünite (Peygamber Kıssaları, Kıssalar Limanı), 5. Ünite (Mimarimizde Dinî Motifler, Mimar Ocağı), 1. Ünite'ye İhlas suresi, 2. Ünite'ye farz/vacip/nafile. Ali Muallim'in bütün yeni cümleleri, konu özetleri, görev soruları, ipuçları ve 18 yeni düello sorusu (`unit3.ts`, `unit4.ts`, `unit5.ts`, `extras.ts`, `sorular.csv`) bir din kültürü öğretmeni tarafından okunmalı.
+- **Sure mealleri:** Kevser, Kureyş ve İhlas mealleri Diyanet mealinden alındı. Öğretmen basılı ders kitabındaki mealle karşılaştırmalı; kitap farklıysa kitap esas alınmalı.
+- **Farz, vacip, nafile:** Beş vakit ve cuma farz, vitir ve bayram namazı vacip, sünnetler, teravih ve kuşluk nafile sayıldı. Bu sınıflama ders kitabıyla doğrulanmalı.
+- **2. Ünite sonu (`UNIT2_OUTRO`, `unit2.ts`):** Değişen cümle. Eskiden "Adap ve Nezaket" diyordu, şimdi Kur’an Evi'ne yönlendiriyor. Eski kervanlar da bunu duyacak.
+- **İhlas hatırlatması (`extras.ts`):** 2. Ünite'yi bitirmiş kervanlara, İhlas görevi eski kapıda oynandığı için söylenen cümle.
+- **Kur’an iç içe kutular:** Üç kat: Kur’an > sure > ayet. Cüz sureleri içeren bir kutu olarak öğretilmiyor; yaklaşık 20 sayfalık okuma bölümü olarak anlatılıyor ve sayı kilidine 30 giriliyor. Öğretmen bu anlatımı onaylamalı.
+- **Peygamber ve sahabe gösterimi:** Peygamberler, Hz. Meryem ve sahabe yüzlü figürle gösterilmiyor; şiddet ve korkutucu sahne yok. Kıssaların sade anlatımı (Nuh, İbrahim, Musa, İsa, ülülazm) kontrol edilmeli.
+- **Mimari bilgiler:** Külliye yapıları, cami bölümleri, süsleme sanatları ve cami örneklerinin kısa tanımları kontrol edilmeli.
+- **Maliyet ve ödüller:** Kur’an Evi 700, Kıssalar Limanı 700, Mimar Ocağı 800 Hazine; görev ödülleri ve saatlik üretim oyun için seçildi, dokümanda yok. Her ünitenin son görevi +1000 Hazine veren bir mühürdür.
+- **GDD'deki "Adap ve Nezaket":** Kalktı; MEB programı esas alındı (proje sahibinin kararı).
+
+## 3.-5. Ünite: ses ve eski kayıtlar
+
+- **Yeni cümlelerin sesi yok (bilinçli karar):** 3.-5. Ünite, İhlas hatırlatması ve değişen 2. Ünite sonu cümleleri yalnızca yazıyla görünür. Ses istenirse `tools/satirlar.mjs` ve `tools/ses_uret.py` ile üretilir; telaffuzu bir öğretmen dinlemeli.
+- **Eski kayıtlar:** Biten hiçbir ünite geri açılmaz. 2. Ünite'yi bitirmiş kervanın sıradaki görevi "Kur’an Evi'ni kur" olur; İhlas ve farz/vacip/nafile Görev Defteri'nde isteğe bağlıdır.
