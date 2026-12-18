@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
-import { BUILDINGS, BUILDING_IDS, RESOURCES, currentStep, pending, type BuildingId, type Resource } from '../core/state';
+import { BUILDINGS, BUILDING_IDS, RESOURCES, STEPS, currentStep, pending, type BuildingId, type Resource } from '../core/state';
 import { store } from '../core/store';
 import { calm, easeInOut, easeOut, easeOutBack, type Engine, type Stage } from '../world/engine';
 import { Particles, puff } from '../world/fx';
@@ -10,14 +10,18 @@ import { PLACES, POND, SKY, alongPath, desert, height, ground, sea, type PlaceId
 
 export type CityTarget = BuildingId | 'ali' | 'konak' | 'kapi' | 'arena';
 
+/** 2. Ünite'nin yeri, Esma-i Hüsna Kilidi açılınca görünür. */
+const opened = () => store.state.done.includes('esma');
+
 /** Genel görünümde kameranın baktığı yer; arkadaki kapı da kadraja girsin. */
 const HOME = [-3.2, -3.2] as const;
 const ALI_AT = [2.3, 2.6] as const;
 const NAMES: Record<PlaceId, string> = {
   konak: 'Konak', kapi: 'Eski Kapı', arena: 'Bilgelik Arenası',
   rasathane: BUILDINGS.rasathane.name, beytulhikme: BUILDINGS.beytulhikme.name, asevi: BUILDINGS.asevi.name, atolye: BUILDINGS.atolye.name,
+  cami: BUILDINGS.cami.name,
 };
-const TOPS: Record<PlaceId, number> = { konak: 5.9, kapi: 7, arena: 4.3, rasathane: 6, beytulhikme: 5.5, asevi: 4, atolye: 4.4 };
+const TOPS: Record<PlaceId, number> = { konak: 5.9, kapi: 7, arena: 4.3, rasathane: 6, beytulhikme: 5.5, asevi: 4, atolye: 4.4, cami: 6.6 };
 
 const isBuilding = (id: string): id is BuildingId => id in BUILDINGS;
 const clear = () => store.state.done.includes('insa');
@@ -29,6 +33,7 @@ export class CityScene implements Stage {
   private controls: MapControls;
   private fx = new Particles();
   private signs = new THREE.Group();
+  private labels = new Map<PlaceId, THREE.Sprite>();
   private spots = new Map<PlaceId, THREE.Group>();
   private bubbles = new Map<BuildingId, { group: THREE.Group; kind: Resource }>();
   private proxies: THREE.Mesh[] = [];
@@ -130,13 +135,15 @@ export class CityScene implements Stage {
     this.spots.set(id, group);
     this.fill(id);
     this.proxy(id, x, z, id === 'konak' ? 3.6 : 4.2, 4.6);
-    this.sign(NAMES[id], x, group.position.y + TOPS[id], z);
+    this.labels.set(id, this.sign(NAMES[id], x, group.position.y + TOPS[id], z));
   }
 
   private fill(id: PlaceId): void {
+    const spot = this.spots.get(id)!.clear();
+    spot.userData.open = id === 'kapi' || id === 'cami' ? opened() : true;
+    if (id === 'cami' && !opened()) return;
     const empty = isBuilding(id) && store.state.buildings[id] === undefined;
-    const m = model(empty ? 'arsa' : id);
-    this.spots.get(id)!.clear().add(m);
+    spot.add(model(empty ? 'arsa' : id === 'kapi' && opened() ? 'kapiAcik' : id));
   }
 
   private proxy(target: CityTarget, x: number, z: number, w: number, h: number): void {
@@ -148,7 +155,7 @@ export class CityScene implements Stage {
     box.updateMatrixWorld();
   }
 
-  private sign(text: string, x: number, y: number, z: number, size = 1): void {
+  private sign(text: string, x: number, y: number, z: number, size = 1): THREE.Sprite {
     const [W, H] = [512, 96];
     const tex = canvasTexture(W, H, (c) => {
       c.font = '700 50px "Baloo 2 Variable", sans-serif';
@@ -168,6 +175,7 @@ export class CityScene implements Stage {
     s.renderOrder = 5;
     s.userData.size = s.scale.clone();
     this.signs.add(s);
+    return s;
   }
 
   private pond(): void {
@@ -290,7 +298,7 @@ export class CityScene implements Stage {
     el.addEventListener('pointerup', (e) => {
       if (!down || !this.controls.enabled || this.flying || e.pointerId !== down.id || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) return;
       const target = hit(e)?.userData.target as CityTarget | undefined;
-      if (target && !((target === 'kapi' || target === 'arena') && !clear())) this.onSelect(target);
+      if (target && !((target === 'kapi' || target === 'arena') && !clear()) && !(target === 'cami' && !opened())) this.onSelect(target);
     });
     el.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || e.buttons || !this.controls.enabled) return;
@@ -339,6 +347,7 @@ export class CityScene implements Stage {
   private goal(): PlaceId | null {
     const step = currentStep(store.state);
     if (!step) return null;
+    if (STEPS.find((s) => s.id === step)!.unit === 2) return 'cami';
     return step === 'tevhit' || step === 'esma' ? 'kapi' : 'rasathane';
   }
 
@@ -365,6 +374,8 @@ export class CityScene implements Stage {
   }
 
   refresh(): void {
+    for (const id of ['kapi', 'cami'] as const) if (this.spots.get(id)!.userData.open !== opened()) this.fill(id);
+    this.labels.get('cami')!.visible = opened();
     const goal = this.goal();
     this.arrow.visible = goal !== null;
     if (goal) {
@@ -427,9 +438,9 @@ export class CityScene implements Stage {
   }
 
   /** Ünite sonunda kapıdan yükselen ışık. */
-  async lightBeam(): Promise<void> {
-    await this.fly('kapi', 0.7);
-    const [x, z] = PLACES.kapi;
+  async lightBeam(place: 'kapi' | 'cami' = 'kapi'): Promise<void> {
+    await this.fly(place, 0.7);
+    const [x, z] = PLACES[place];
     const y = height(x, z);
     const tex = canvasTexture(8, 256, (c) => {
       const g = c.createLinearGradient(0, 0, 0, 256);

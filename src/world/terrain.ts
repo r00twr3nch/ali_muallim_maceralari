@@ -10,6 +10,7 @@ export const PLACES = {
   beytulhikme: [-5.6, 6.2],
   asevi: [1.2, 8.6],
   atolye: [8.4, 1.2],
+  cami: [-4.6, -11.4],
 } as const;
 export type PlaceId = keyof typeof PLACES;
 export const POND = [7.2, 7.4] as const;
@@ -21,6 +22,7 @@ const PATHS: [number, number][][] = [
   [[1.8, -1.8], [4, -3], [5, -4.8]],
   [[-1.8, -1.8], [-4, -4], [-6, -5.8]],
   [[-2.2, 0], [-4.6, 0.4], [-7, -0.4]],
+  [[-0.8, -2.4], [-2.6, -7.4], [-4, -9.2]],
 ];
 
 /** Yolun üzerindeki nokta; t 0 (konak) ile 1 (bina) arasındadır. */

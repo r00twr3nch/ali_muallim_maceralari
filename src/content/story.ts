@@ -10,7 +10,7 @@ export const INTRO = [
 ];
 
 /** Şehirde Ali Muallim'e dokununca söylenir. */
-export const REMINDERS: Record<StepId, string> = {
+export const REMINDERS: Partial<Record<StepId, string>> = {
   insa: 'Sağdaki boş arsayı görüyor musun evlat? Oraya bir Rasathane kuralım.',
   yorunge: 'Rasathane hazır. Teleskoba dokun, gezegenler seni bekliyor.',
   'ayet-rahman': 'Gökyüzünde dört ayetin izi saklı. Rasathaneye dön ve ilkini bul.',

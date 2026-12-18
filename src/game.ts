@@ -3,6 +3,7 @@ import {
   ALL_DONE, ARENA_LESSON, BUILT, ESMA_LESSON, INTRO, ORBIT_DONE, ORBIT_LESSON, OUTRO, REMINDERS, SKY_DONE, SKY_LESSON,
   TEVHIT_DONE, TEVHIT_LESSON, VERSES,
 } from './content/story';
+import { REMINDERS2 } from './content/unit2';
 import type { Question } from './core/questions';
 import { BUILDINGS, STEPS, build, collect, completeStep, currentStep, type Amounts, type BuildingId, type StepId } from './core/state';
 import { store } from './core/store';
@@ -71,7 +72,7 @@ export class GameFlow {
     if (t === 'ali' || t === 'konak') {
       void this.run(async () => {
         if (t === 'ali') await this.city.meetAli();
-        await say(step ? [REMINDERS[step]] : ALL_DONE);
+        await say(step ? [REMINDERS[step] ?? REMINDERS2[step]!] : ALL_DONE);
         if (t === 'ali') await this.city.wide();
       });
     } else if (t === 'kapi') {

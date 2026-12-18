@@ -12,7 +12,7 @@ const GOLD = '#f0bd52';
 const F = 0; // ön yüz (+z)
 const R = Math.PI / 2; // sağ yüz (+x)
 
-export type ModelId = BuildingId | 'konak' | 'kapi' | 'arena' | 'arsa';
+export type ModelId = BuildingId | 'konak' | 'kapi' | 'kapiAcik' | 'arena' | 'arsa';
 
 const plinth = (b: Builder, w: number, d: number, h = 0.22) => {
   b.box(w, h, d, '#cdb588');
@@ -25,7 +25,7 @@ const lantern = (b: Builder, x: number, y: number, z: number) => {
   b.cyl(0.17, 0.02, 0.14, '#4b3a35', x, y + 1.05, z, undefined, 4);
 };
 
-const MODELS: Record<ModelId, (b: Builder) => void> = {
+const MODELS: Omit<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
   konak(b) {
     plinth(b, 3.9, 3.5);
     b.box(3.2, 1.35, 2.8, STONE, 0, 0.3);
@@ -192,7 +192,67 @@ const MODELS: Record<ModelId, (b: Builder) => void> = {
     b.ball(0.12, '#3fa9e0', 1.45, 1.1, 1.45, { finish: 'glaze' });
   },
 
-  kapi(b) {
+  kapi: (b) => gate(b, false),
+  kapiAcik: (b) => gate(b, true),
+
+  cami(b) {
+    plinth(b, 4.6, 4.6);
+    // Harim: ana ibadet bölümü
+    b.box(3, 1.6, 2.4, STONE, 0, 0.32, -0.7);
+    b.stones(3, 1.5, 0, 0.36, 0.5, F, '#e2c792', 22, 61);
+    b.stones(2.4, 1.5, 1.5, 0.36, -0.7, R, '#e2c792', 18, 67);
+    b.opening(0.66, 1.08, 0, 0.32, 0.5, F, 'door', GOLD);
+    for (const x of [-0.95, 0.95]) b.opening(0.34, 0.6, x, 0.8, 0.5, F);
+    for (const z of [-1.3, -0.3]) b.opening(0.34, 0.6, 1.5, 0.8, z, R);
+    b.box(3.16, 0.14, 2.56, '#e8d4a8', 0, 1.92, -0.7);
+    b.cyl(1.02, 1.04, 0.4, PLASTER, 0, 2.06, -0.7);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      b.box(0.12, 0.2, 0.04, ['#ffb84d', '#ffe9a8'], Math.sin(a) * 1.03, 2.16, -0.7 + Math.cos(a) * 1.03, { ry: a, finish: 'glow' });
+    }
+    b.dome(1.04, 1.15, TURQ, 0, 2.46, -0.7);
+    for (const [x, z] of [[-1.25, -1.65], [1.25, -1.65], [-1.25, 0.25], [1.25, 0.25]]) {
+      b.cyl(0.26, 0.26, 0.24, PLASTER, x, 2.06, z);
+      b.dome(0.26, 0.34, TURQ, x, 2.3, z, false);
+    }
+    // Son cemaat yeri: revak
+    b.box(3, 0.12, 0.9, '#e8d4a8', 0, 1.5, 1.05);
+    for (const x of [-1.42, -0.48, 0.48, 1.42]) {
+      b.cyl(0.08, 0.08, 1.18, '#fff3d9', x, 0.32, 1.42, undefined, 10);
+      b.box(0.2, 0.1, 0.2, GOLD, x, 1.42, 1.42, { finish: 'gold' });
+    }
+    for (const x of [-0.95, 0, 0.95]) b.dome(0.34, 0.34, TURQ, x, 1.62, 1.05, false);
+    // Minare
+    const [mx, mz] = [1.85, -1.85];
+    b.cyl(0.32, 0.32, 0.5, STONE, mx, 0.22, mz, undefined, 8);
+    b.cyl(0.21, 0.19, 3.8, PLASTER, mx, 0.7, mz, undefined, 12);
+    b.cyl(0.33, 0.25, 0.14, TURQ, mx, 3.55, mz, { finish: 'glaze' }, 12);
+    b.torus(0.33, 0.025, GOLD, mx, 3.82, mz, { rx: Math.PI / 2, finish: 'gold' });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.cyl(0.015, 0.015, 0.2, GOLD, mx + Math.cos(a) * 0.32, 3.62, mz + Math.sin(a) * 0.32, { finish: 'gold' }, 5);
+    }
+    b.cyl(0.16, 0.16, 0.9, PLASTER, mx, 3.68, mz, undefined, 12);
+    b.cyl(0.19, 0.001, 1, TURQ, mx, 4.58, mz, { finish: 'glaze' }, 12);
+    b.cyl(0.02, 0.02, 0.3, GOLD, mx, 5.55, mz, { finish: 'gold' }, 6);
+    b.ball(0.06, GOLD, mx, 5.88, mz, { finish: 'gold' });
+    // Avludaki Arınma Şadırvanı
+    const [sx, sz] = [-1.35, 1.95];
+    b.cyl(0.5, 0.55, 0.32, STONE, sx, 0.32, sz, undefined, 8);
+    b.cyl(0.44, 0.44, 0.04, ['#2fb3c4', '#a8f2f5'], sx, 0.62, sz, { finish: 'glaze' }, 8);
+    b.cyl(0.12, 0.14, 0.5, PLASTER, sx, 0.62, sz, undefined, 8);
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i / 4) * Math.PI * 2;
+      b.cyl(0.035, 0.035, 0.9, '#fff3d9', sx + Math.cos(a) * 0.46, 0.6, sz + Math.sin(a) * 0.46, undefined, 8);
+      b.ball(0.045, GOLD, sx + Math.cos(a) * 0.2, 0.98, sz + Math.sin(a) * 0.2, { finish: 'gold' });
+    }
+    b.cyl(0.64, 0.64, 0.06, TURQ, sx, 1.5, sz, { finish: 'glaze' }, 8);
+    b.dome(0.5, 0.5, TURQ, sx, 1.56, sz);
+    lantern(b, 1.4, 0.32, 2);
+  },
+};
+
+function gate(b: Builder, open: boolean): void {
     b.box(4.4, 0.25, 2.2, '#cfa968');
     b.box(3.8, 0.2, 1.7, '#e0bf80', 0, 0.25);
     b.box(3.4, 4, 0.95, ['#dcb878', '#f5dca6'], 0, 0.45);
@@ -202,13 +262,18 @@ const MODELS: Record<ModelId, (b: Builder) => void> = {
     for (let i = 0; i < 8; i++) b.box(0.2, 0.2, 0.06, GOLD, -1.4 + i * 0.4, 3.86, 0.57, { rz: Math.PI / 4, finish: 'gold' });
     for (let i = 0; i < 7; i++) b.box(0.34, 0.34, 0.9, '#f5dca6', -1.5 + i * 0.5, 4.2, 0);
     b.arch(2.3, 3.2, 0.16, GOLD, 0, 0.45, 0.5, { finish: 'gold' });
-    b.arch(2.05, 3, 0.16, ['#0b4a50', '#1d7f82'], 0, 0.45, 0.54, { finish: 'glaze' });
-    b.box(0.06, 2.8, 0.06, GOLD, 0, 0.45, 0.64, { finish: 'gold' });
-    b.torus(0.56, 0.09, GOLD, 0, 1.85, 0.66, { finish: 'gold' });
-    b.cyl(0.5, 0.5, 0.06, '#123f48', 0, 1.85, 0.6, { rx: Math.PI / 2, finish: 'glaze' });
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2 + Math.PI / 4;
-      b.ball(0.13, ['#ffcf5c', '#fff6cf'], Math.cos(a) * 0.3, 1.85 + Math.sin(a) * 0.3, 0.68, { finish: 'glow' });
+    if (open) {
+      // Kilit açıldı: kanatların yerinde ışıklı bir geçit
+      b.arch(2.05, 3, 0.16, ['#ffcf5c', '#fff6cf'], 0, 0.45, 0.54, { finish: 'glow' });
+    } else {
+      b.arch(2.05, 3, 0.16, ['#0b4a50', '#1d7f82'], 0, 0.45, 0.54, { finish: 'glaze' });
+      b.box(0.06, 2.8, 0.06, GOLD, 0, 0.45, 0.64, { finish: 'gold' });
+      b.torus(0.56, 0.09, GOLD, 0, 1.85, 0.66, { finish: 'gold' });
+      b.cyl(0.5, 0.5, 0.06, '#123f48', 0, 1.85, 0.6, { rx: Math.PI / 2, finish: 'glaze' });
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        b.ball(0.13, ['#ffcf5c', '#fff6cf'], Math.cos(a) * 0.3, 1.85 + Math.sin(a) * 0.3, 0.68, { finish: 'glow' });
+      }
     }
     for (const x of [-1.85, 1.85]) {
       b.cyl(0.46, 0.4, 4.7, ['#d8b172', '#f5dca6'], x, 0.25, 0, undefined, 8);
@@ -216,8 +281,9 @@ const MODELS: Record<ModelId, (b: Builder) => void> = {
       b.dome(0.46, 0.85, TURQ, x, 5.1, 0);
     }
     for (const x of [-1.3, 1.3]) lantern(b, x, 0.25, 0.95);
-  },
+}
 
+const MORE: Pick<Record<ModelId, (b: Builder) => void>, 'arena' | 'arsa'> = {
   arena(b) {
     // Basamaklı, açık hava bilgi meydanı
     for (let i = 0; i < 3; i++) {
@@ -276,7 +342,7 @@ const MODELS: Record<ModelId, (b: Builder) => void> = {
 
 export function model(id: ModelId): THREE.Group {
   const b = new Builder();
-  MODELS[id](b);
+  (MODELS[id as keyof typeof MODELS] ?? MORE[id as keyof typeof MORE])(b);
   return b.build();
 }
 
