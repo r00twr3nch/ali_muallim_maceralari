@@ -13,7 +13,7 @@ describe('2. Ünite görevleri', () => {
   it('sıra ve ödüller tasarımdaki gibidir', () => {
     expect(STEPS.filter((s) => s.unit === 2).map((s) => [s.id, s.reward])).toEqual([
       ['cami-insa', {}], ['sartlar', { bilgi: 100 }], ['abdest', { hazine: 150 }], ['teyemmum', { iyilik: 100 }],
-      ['cemaat', { hazine: 150 }], ['hutbe', { bilgi: 100 }], ['saf', { iyilik: 150 }], ['tahiyyat', { hazine: 1000 }],
+      ['cemaat', { hazine: 150 }], ['hutbe', { bilgi: 100 }], ['saf', { iyilik: 150 }], ['namaz-cesit', { iyilik: 100 }], ['tahiyyat', { hazine: 1000 }],
     ]);
     expect(unitSteps(1)).toHaveLength(8);
   });
@@ -43,7 +43,7 @@ describe('cevap kaydı ve ilerleme', () => {
     s = recordAnswer(s, 'yorunge', { right: true, hint: false });
     expect(s.stats.abdest).toEqual({ right: 1, wrong: 2, hints: 1 });
     s = completeStep(completeStep(s, 'insa'), 'cami-insa');
-    expect(progress(s)).toEqual({ unit1: 1, unit2: 1, right: 2, wrong: 2, hard: ['abdest'] });
+    expect(progress(s)).toEqual({ units: [1, 1, 0, 0, 0], right: 2, wrong: 2, hard: ['abdest'] });
   });
 });
 

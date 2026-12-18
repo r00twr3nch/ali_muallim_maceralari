@@ -1,7 +1,7 @@
 import { CLEAN_LIMIT, CLEAN_TITLE, MAX_POINTS, MAX_TEXT, cleaning, finishTask, givePoints, giveTask, progress } from '../core/school';
 import { freeNames, removeKervan, renameKervan, resetKervan, type Save } from '../core/save';
 import { makeLock, tryPin, validPin, type Lock } from '../core/lock';
-import { RESOURCES, RESOURCE_NAMES, STEPS, UNIT_NAMES, unitSteps, type Amounts, type Resource } from '../core/state';
+import { RESOURCES, RESOURCE_NAMES, STEPS, UNIT_NAMES, unitSteps, type Amounts, type Resource, type Unit } from '../core/state';
 import { store } from '../core/store';
 import { kings } from './arena';
 import { say } from './dialog';
@@ -168,6 +168,8 @@ export async function teacher(): Promise<void> {
   draw();
 }
 
+const UNIT_LIST: Unit[] = [1, 2, 3, 4, 5];
+
 function classTable(redraw: () => void): HTMLElement {
   const rows = store.file.kervanlar.map((k) => {
     const pr = progress(k);
@@ -194,14 +196,13 @@ function classTable(redraw: () => void): HTMLElement {
     }, 'Sil');
     return h('tr', active ? 'active' : '',
       h('th', '', k.name),
-      h('td', '', `${pr.unit1} / ${unitSteps(1).length}`),
-      h('td', '', `${pr.unit2} / ${unitSteps(2).length}`),
+      ...UNIT_LIST.map((u, i) => h('td', '', `${pr.units[i]} / ${unitSteps(u).length}`)),
       h('td', '', `${pr.right} / ${pr.wrong}`),
       h('td', 'hard', hard.join(', ') || '—'),
       h('td', 'acts', rename, reset, del));
   });
   const table = h('table', 'class-table',
-    h('thead', '', h('tr', '', ...['Kervan', UNIT_NAMES[1].split(':')[0], UNIT_NAMES[2].split(':')[0], 'Doğru / Yanlış', 'Zorlandığı görevler', ''].map((t) => h('th', '', t)))),
+    h('thead', '', h('tr', '', ...['Kervan', ...UNIT_LIST.map((u) => UNIT_NAMES[u].split(':')[0]), 'Doğru / Yanlış', 'Zorlandığı görevler', ''].map((t) => h('th', '', t)))),
     h('tbody', '', ...rows));
   return section('Sınıf', h('div', 'table-wrap', table),
     h('p', 'note', 'Zorlandığı görevler: iki kez yanlış yaptığı ya da ipucu aldığı görevler.'));
